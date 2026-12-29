@@ -173,6 +173,27 @@
     </div>
   </div>
 
+  <!-- Final Summary Overlay (Commit 12) -->
+  <div id="finishOverlay" class="overlay hidden backdrop-dim">
+    <div class="panel panel-compact">
+      <div class="badge">Shift Complete</div>
+      <h1 class="game-title" style="font-size: 32px; margin-bottom: 8px;">RUN <span>SUMMARY</span></h1>
+      <p class="subtitle" style="margin-bottom: 12px;">All warehouse checkpoints delivered.</p>
+
+      <div class="summary-grid">
+        <div class="summary-cell"><span class="chip-lbl">FINAL SCORE</span><strong id="sumScore">0</strong></div>
+        <div class="summary-cell"><span class="chip-lbl">TIME BONUS</span><strong id="sumTimeBonus">+0</strong></div>
+        <div class="summary-cell"><span class="chip-lbl">SPEED DROPS</span><strong id="sumSpeedDrops">0</strong></div>
+        <div class="summary-cell"><span class="chip-lbl">PENALTIES</span><strong id="sumPenalties">0</strong></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-secondary" id="btnFinishMenu">Menu</button>
+        <button class="btn-primary" id="btnFinishReplay" style="margin-top:0; font-size:14px; padding:11px;">Play Again</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Touch Controls (Mobile / Coarse Pointer) -->
   <div id="touchControls">
     <div class="touch-group-left">

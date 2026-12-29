@@ -788,3 +788,27 @@ body {
   background: var(--yellow);
   color: #142030;
 }
+
+/* Commit 12 — Final Run Summary Grid */
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.summary-cell {
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: #24344d;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+
+.summary-cell strong {
+  display: block;
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 18px;
+  color: var(--yellow);
+}

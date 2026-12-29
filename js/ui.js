@@ -8,6 +8,11 @@ FS.UI = (() => {
     els.hud = document.getElementById("hud");
     els.titleOverlay = document.getElementById("titleOverlay");
     els.pauseOverlay = document.getElementById("pauseOverlay");
+    els.finishOverlay = document.getElementById("finishOverlay");
+    els.sumScore = document.getElementById("sumScore");
+    els.sumTimeBonus = document.getElementById("sumTimeBonus");
+    els.sumSpeedDrops = document.getElementById("sumSpeedDrops");
+    els.sumPenalties = document.getElementById("sumPenalties");
     els.menuMainView = document.getElementById("menuMainView");
     els.menuLevelsView = document.getElementById("menuLevelsView");
     els.menuControlsView = document.getElementById("menuControlsView");
@@ -34,6 +39,8 @@ FS.UI = (() => {
     document.getElementById("btnResume").addEventListener("click", callbacks.onTogglePause);
     document.getElementById("btnPauseRestart").addEventListener("click", callbacks.onRestart);
     document.getElementById("btnPauseMenu").addEventListener("click", callbacks.onMenu);
+    document.getElementById("btnFinishReplay").addEventListener("click", callbacks.onRestart);
+    document.getElementById("btnFinishMenu").addEventListener("click", callbacks.onMenu);
 
     document.getElementById("btnOpenLevels").addEventListener("click", () => showMenuView("levels"));
     document.getElementById("btnOpenControls").addEventListener("click", () => showMenuView("controls"));
@@ -95,7 +102,8 @@ FS.UI = (() => {
   function showOverlay(name) {
     const map = {
       title: els.titleOverlay,
-      pause: els.pauseOverlay
+      pause: els.pauseOverlay,
+      finish: els.finishOverlay
     };
     Object.entries(map).forEach(([key, el]) => {
       if (!el) return;
@@ -182,5 +190,14 @@ FS.UI = (() => {
     }
   }
 
-  return { init, showMenuView, syncLevelCards, showOverlay, updateBestLabel, showBanner, updateBanner, updateHUD };
+  function showSummary(state, timeBonus) {
+    state.mode = "paused";
+    if (els.sumScore) els.sumScore.textContent = String(state.scoring.score);
+    if (els.sumTimeBonus) els.sumTimeBonus.textContent = `+${timeBonus}`;
+    if (els.sumSpeedDrops) els.sumSpeedDrops.textContent = String(state.scoring.speedBonuses);
+    if (els.sumPenalties) els.sumPenalties.textContent = `-${state.scoring.penalties}`;
+    showOverlay("finish");
+  }
+
+  return { init, showMenuView, syncLevelCards, showOverlay, showSummary, updateBestLabel, showBanner, updateBanner, updateHUD };
 })();

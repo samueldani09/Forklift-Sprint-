@@ -86,7 +86,8 @@ FS.Cargo = (() => {
     player.carriedCargo = null;
     player.carrying = false;
     player.forksRaised = false;
-    FS.UI.showBanner(state, "CARGO LOWERED", "#F27D24", 0.9);
+    FS.Scoring.addDropPenalty(state);
+    FS.UI.showBanner(state, "CARGO DROPPED (-30)", "#F27D24", 0.9);
   }
 
   function update(state, dt) {
@@ -143,9 +144,10 @@ FS.Cargo = (() => {
       if (player.carriedCargo.label !== cp.requiredLabel) {
         if (cargo.wrongFeedbackCooldown <= 0) {
           cargo.wrongFeedbackCooldown = 1.4;
+          FS.Scoring.addWrongDeliveryPenalty(state);
           FS.UI.showBanner(
             state,
-            `WRONG CARGO! ${cp.label} NEEDS [${cp.requiredLabel}]`,
+            `WRONG CARGO (-40)! ${cp.label} NEEDS [${cp.requiredLabel}]`,
             "#E04848",
             1.2
           );
@@ -156,28 +158,37 @@ FS.Cargo = (() => {
       // Valid matching delivery
       const speedKmh = Math.round(player.speed * 0.145);
       const fastDelivery = speedKmh >= FS.CONSTANTS.MIN_SPEED_BONUS_KMH;
+      const cleanRun = player.hitFlashTimer <= 0;
 
       cp.completed = true;
       player.carriedCargo = null;
       player.carrying = false;
       player.forksRaised = false;
       player.boost = 1.0;
-      player.boostTimer = fastDelivery ? 1.7 : 1.05;
+      player.boostTimer = fastDelivery && cleanRun ? 1.7 : 1.05;
       cargo.deliveries += 1;
-      cargo.streak = fastDelivery ? cargo.streak + 1 : 0;
+      cargo.streak = fastDelivery && cleanRun ? cargo.streak + 1 : 0;
 
-      FS.Scoring.addDelivery(state, fastDelivery);
+      FS.Scoring.addDelivery(state, fastDelivery, cleanRun);
       const allDone = cargo.deliveries >= cargo.checkpoints.length;
-      FS.UI.showBanner(
-        state,
-        allDone
-          ? "ALL CHECKPOINTS COMPLETE!"
-          : fastDelivery
+      if (allDone) {
+        const timeBonus = FS.Scoring.addTimeBonus(state);
+        if (state.trackIdx === 0 && state.unlockedLevels < 2) {
+          state.unlockedLevels = 2;
+          try { localStorage.setItem("forklift_sprint_unlocked", "2"); } catch {}
+          FS.UI.syncLevelCards(state);
+        }
+        FS.UI.showSummary(state, timeBonus);
+      } else {
+        FS.UI.showBanner(
+          state,
+          fastDelivery && cleanRun
             ? `${cp.label} SPEED DROP! (${speedKmh} KM/H)`
             : `${cp.label} COMPLETE!`,
-        "#2DF29B",
-        1.5
-      );
+          "#2DF29B",
+          1.5
+        );
+      }
       break;
     }
   }

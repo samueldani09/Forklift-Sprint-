@@ -150,7 +150,10 @@ FS.Physics = (() => {
     const hitStrength = resolveEntityObstacles(track, player);
     resolveEntityObstacles(track, player);
     if (hitStrength > 75 && state.mode === "playing") {
-      player.hitFlashTimer = 0.18;
+      if (player.hitFlashTimer <= 0) {
+        FS.Scoring.addCollisionPenalty(state);
+      }
+      player.hitFlashTimer = 0.25;
     }
 
     updateFinishZone(state, player);

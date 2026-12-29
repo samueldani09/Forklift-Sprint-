@@ -55,8 +55,10 @@ window.FS = window.FS || {};
         state.countdownTimer = Math.max(0, state.countdownTimer - dt);
         if (state.countdownTimer === 0 && !state.timeUpShown) {
           state.timeUpShown = true;
-          FS.UI.showBanner(state, "TIME UP!", "#E84855", 2.0);
+          FS.UI.showBanner(state, "OVERTIME! (-5 PTS / 2S)", "#E84855", 2.0);
         }
+      } else {
+        FS.Scoring.tickDelayPenalty(state, dt);
       }
     }
 
