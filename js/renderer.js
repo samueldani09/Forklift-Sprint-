@@ -197,25 +197,45 @@ FS.Renderer = (() => {
     g.restore();
   }
 
-  function drawCheckpoint(g, cp, carrying) {
+  function drawCheckpoint(g, cp, carriedCargo) {
     g.save();
     g.translate(cp.x, cp.y);
 
-    g.fillStyle = carrying ? PALETTE.greenActive : PALETTE.greenSoft;
+    if (cp.completed) {
+      // Completed checkpoint: muted solid fill + check badge
+      g.fillStyle = "rgba(29, 45, 68, 0.36)";
+      g.fillRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
+      g.strokeStyle = PALETTE.green;
+      g.lineWidth = 3;
+      g.strokeRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
+
+      g.fillStyle = PALETTE.green;
+      g.fillRect(-34, -12, 68, 24);
+      g.fillStyle = PALETTE.navyDark;
+      g.font = "900 11px system-ui, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("✓ DONE", 0, 0);
+      g.restore();
+      return;
+    }
+
+    const matches = carriedCargo && carriedCargo.label === cp.requiredLabel;
+    g.fillStyle = matches ? PALETTE.greenActive : PALETTE.greenSoft;
     g.fillRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
-    g.strokeStyle = PALETTE.green;
-    g.lineWidth = carrying ? 4 : 2.5;
+    g.strokeStyle = matches ? "#3AFFA6" : PALETTE.green;
+    g.lineWidth = matches ? 4.5 : 2.5;
     g.setLineDash([10, 8]);
     g.strokeRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
     g.setLineDash([]);
 
     g.fillStyle = PALETTE.navyDark;
-    g.fillRect(-26, -11, 52, 22);
-    g.fillStyle = carrying ? PALETTE.yellow : PALETTE.white;
+    g.fillRect(-34, -12, 68, 24);
+    g.fillStyle = matches ? PALETTE.yellow : PALETTE.white;
     g.font = "800 11px system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(cp.label, 0, 0);
+    g.fillText(`${cp.label} [${cp.requiredLabel}]`, 0, 0);
 
     g.restore();
   }
@@ -366,9 +386,9 @@ FS.Renderer = (() => {
 
     if (track.bgCanvas) ctx.drawImage(track.bgCanvas, 0, 0);
 
-    const carrying = Boolean(state.player && state.player.carrying);
+    const carriedCargo = state.player ? state.player.carriedCargo : null;
     for (const cp of state.cargo.checkpoints) {
-      drawCheckpoint(ctx, cp, carrying);
+      drawCheckpoint(ctx, cp, carriedCargo);
     }
 
     for (const p of state.cargo.pickups) {

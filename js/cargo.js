@@ -1,4 +1,4 @@
-// js/cargo.js — Cargo objects with varied sizes/colors, fork-aligned pickup, carry, and lower.
+// js/cargo.js — Cargo objects, checkpoint matching, valid delivery detection, and progress.
 window.FS = window.FS || {};
 
 FS.Cargo = (() => {
@@ -27,22 +27,27 @@ FS.Cargo = (() => {
       };
     });
 
-    const checkpoints = def.checkpoints.map((cp, i) => ({
-      id: i,
-      x: cp.x,
-      y: cp.y,
-      w: cp.w,
-      h: cp.h,
-      angle: cp.angle || 0,
-      label: cp.label || `CP ${i + 1}`
-    }));
+    const checkpoints = def.checkpoints.map((cp, i) => {
+      const variant = CARGO_VARIANTS[i % CARGO_VARIANTS.length];
+      return {
+        id: i,
+        x: cp.x,
+        y: cp.y,
+        w: cp.w,
+        h: cp.h,
+        angle: cp.angle || 0,
+        label: cp.label || `CP ${i + 1}`,
+        requiredLabel: variant.label,
+        completed: false
+      };
+    });
 
     state.cargo = {
       pickups,
       checkpoints,
-      activeCheckpointIdx: 0,
       deliveries: 0,
-      streak: 0
+      streak: 0,
+      wrongFeedbackCooldown: 0
     };
   }
 
@@ -87,6 +92,10 @@ FS.Cargo = (() => {
   function update(state, dt) {
     const { player, cargo } = state;
 
+    if (cargo.wrongFeedbackCooldown > 0) {
+      cargo.wrongFeedbackCooldown = Math.max(0, cargo.wrongFeedbackCooldown - dt);
+    }
+
     for (const p of cargo.pickups) {
       if (!p.active) {
         p.respawnTimer -= dt;
@@ -101,13 +110,11 @@ FS.Cargo = (() => {
 
     const wantInteract = FS.Input.consumeInteract();
 
-    // Lower carried cargo manually with E
     if (player.carriedCargo && wantInteract) {
       lowerCargo(state, player);
       return;
     }
 
-    // Pick up aligned cargo with lowered forks (auto on approach or E)
     if (!player.carriedCargo) {
       for (const p of cargo.pickups) {
         if (!p.active) continue;
@@ -118,39 +125,60 @@ FS.Cargo = (() => {
           player.carrying = true;
           player.forksRaised = true;
           FS.Scoring.addPickup(state);
-          FS.UI.showBanner(state, `LOADED [${p.label}] — HIT DROP BAY`, "#F5B82E", 1.2);
+          FS.UI.showBanner(state, `LOADED [${p.label}] — DELIVER TO [${p.label}] BAY`, "#F5B82E", 1.3);
           break;
         }
       }
       return;
     }
 
-    // Deliver carried cargo at any Drop Bay checkpoint
+    // Check marked destination zones for valid matching cargo delivery
     for (const cp of cargo.checkpoints) {
-      if (
+      if (cp.completed) continue;
+      const inside =
         Math.abs(player.x - cp.x) < cp.w * 0.5 &&
-        Math.abs(player.y - cp.y) < cp.h * 0.5
-      ) {
-        const speedKmh = Math.round(player.speed * 0.145);
-        const fastDelivery = speedKmh >= FS.CONSTANTS.MIN_SPEED_BONUS_KMH;
+        Math.abs(player.y - cp.y) < cp.h * 0.5;
+      if (!inside) continue;
 
-        player.carriedCargo = null;
-        player.carrying = false;
-        player.forksRaised = false;
-        player.boost = 1.0;
-        player.boostTimer = fastDelivery ? 1.7 : 1.05;
-        cargo.deliveries += 1;
-        cargo.streak = fastDelivery ? cargo.streak + 1 : 0;
-
-        FS.Scoring.addDelivery(state, fastDelivery);
-        FS.UI.showBanner(
-          state,
-          fastDelivery ? `${cp.label} SPEED DROP! (${speedKmh} KM/H)` : `${cp.label} DELIVERED!`,
-          fastDelivery ? "#2DF29B" : "#F5B82E",
-          1.3
-        );
-        break;
+      if (player.carriedCargo.label !== cp.requiredLabel) {
+        if (cargo.wrongFeedbackCooldown <= 0) {
+          cargo.wrongFeedbackCooldown = 1.4;
+          FS.UI.showBanner(
+            state,
+            `WRONG CARGO! ${cp.label} NEEDS [${cp.requiredLabel}]`,
+            "#E04848",
+            1.2
+          );
+        }
+        continue;
       }
+
+      // Valid matching delivery
+      const speedKmh = Math.round(player.speed * 0.145);
+      const fastDelivery = speedKmh >= FS.CONSTANTS.MIN_SPEED_BONUS_KMH;
+
+      cp.completed = true;
+      player.carriedCargo = null;
+      player.carrying = false;
+      player.forksRaised = false;
+      player.boost = 1.0;
+      player.boostTimer = fastDelivery ? 1.7 : 1.05;
+      cargo.deliveries += 1;
+      cargo.streak = fastDelivery ? cargo.streak + 1 : 0;
+
+      FS.Scoring.addDelivery(state, fastDelivery);
+      const allDone = cargo.deliveries >= cargo.checkpoints.length;
+      FS.UI.showBanner(
+        state,
+        allDone
+          ? "ALL CHECKPOINTS COMPLETE!"
+          : fastDelivery
+            ? `${cp.label} SPEED DROP! (${speedKmh} KM/H)`
+            : `${cp.label} COMPLETE!`,
+        "#2DF29B",
+        1.5
+      );
+      break;
     }
   }
 
