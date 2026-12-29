@@ -1,28 +1,25 @@
-// js/physics.js — Player forklift physics, rear-wheel steering, and boundary clamping.
+// js/physics.js — Forklift physics, rear-wheel steering, and solid AABB obstacle collisions.
 window.FS = window.FS || {};
 
 FS.Physics = (() => {
   function createPlayerRacer(track) {
     const def = FS.RACER_DEFS[0];
-    const s0 = track.samples[0];
-    const angle = Math.atan2(s0.ty, s0.tx);
+    const sp = track.startPos;
     return {
       ...def,
-      x: s0.x - s0.tx * 70,
-      y: s0.y - s0.ty * 70,
+      x: sp.x,
+      y: sp.y,
       vx: 0,
       vy: 0,
-      angle,
+      angle: sp.angle,
       angVel: 0,
-      r: 18,
+      r: 16,
       speed: 0,
       carrying: false,
       boost: 0.35,
       boostTimer: 0,
-      trackIdx: 0,
-      s: 0.99,
       lap: 0,
-      sectors: new Set(),
+      inFinishZone: false,
       braking: false,
       reversing: false
     };
@@ -39,7 +36,7 @@ FS.Physics = (() => {
 
     const wantAction = state.mode === "playing" && FS.Input.consumeAction();
     if (wantAction && player.boost >= 0.35 && player.boostTimer <= 0.1) {
-      player.boostTimer = 0.9 + player.boost * 0.5;
+      player.boostTimer = 0.85 + player.boost * 0.45;
       player.boost = 0;
       FS.UI.showBanner(state, "HYDRO-BOOST!", "#2DF29B", 0.9);
     }
@@ -53,11 +50,10 @@ FS.Physics = (() => {
     let fwd = player.vx * cos + player.vy * sin;
     let lat = -player.vx * sin + player.vy * cos;
 
-    // Speed envelope
     const carryMult = player.carrying ? 0.96 : 1.0;
-    const boostMult = player.boostTimer > 0 ? 1.35 : 1.0;
-    const maxSpeed = 460 * carryMult * boostMult;
-    const accel = player.boostTimer > 0 ? 740 : 480;
+    const boostMult = player.boostTimer > 0 ? 1.32 : 1.0;
+    const maxSpeed = 390 * carryMult * boostMult;
+    const accel = player.boostTimer > 0 ? 680 : 440;
 
     player.braking = controls.throttle < 0 && fwd > 20;
     player.reversing = controls.throttle < 0 && fwd <= 20;
@@ -65,34 +61,31 @@ FS.Physics = (() => {
     if (controls.throttle > 0) {
       fwd += controls.throttle * accel * dt;
     } else if (controls.throttle < 0) {
-      fwd += fwd > 20 ? -640 * dt : controls.throttle * 260 * dt;
+      fwd += fwd > 20 ? -580 * dt : controls.throttle * 230 * dt;
     } else {
-      fwd *= Math.pow(0.28, dt);
+      fwd *= Math.pow(0.25, dt);
     }
 
     if (player.boostTimer > 0) {
-      fwd = Math.max(fwd, maxSpeed * 0.85);
+      fwd = Math.max(fwd, maxSpeed * 0.84);
     }
-    fwd = Math.max(-180, Math.min(maxSpeed, fwd));
+    fwd = Math.max(-160, Math.min(maxSpeed, fwd));
 
-    // Rear-wheel pivot steering
-    const speedNorm = Math.min(1, Math.abs(fwd) / 210);
+    // Rear-wheel steering
+    const speedNorm = Math.min(1, Math.abs(fwd) / 180);
     const reverseSign = fwd < -12 ? -1 : 1;
-    const steerRate = (controls.drift ? 3.5 : 2.9) * (0.35 + speedNorm * 0.72);
+    const steerRate = (controls.drift ? 3.6 : 3.0) * (0.38 + speedNorm * 0.7);
     const targetAngVel = controls.steer * steerRate * reverseSign * (Math.abs(fwd) > 6 ? 1 : 0.2);
     player.angVel += (targetAngVel - player.angVel) * Math.min(1, dt * 11);
     player.angle += player.angVel * dt;
 
-    // Lateral grip (looser while drifting)
-    const grip = controls.drift ? 2.7 : 8.2;
+    const grip = controls.drift ? 2.8 : 8.4;
     lat *= Math.exp(-grip * dt);
 
-    // Charge boost gently while drifting
-    if (controls.drift && Math.abs(lat) > 45 && Math.abs(fwd) > 160 && state.mode === "playing") {
+    if (controls.drift && Math.abs(lat) > 40 && Math.abs(fwd) > 140 && state.mode === "playing") {
       player.boost = Math.min(1, player.boost + dt * 0.22);
     }
 
-    // Reconstruct world velocity
     const nCos = Math.cos(player.angle);
     const nSin = Math.sin(player.angle);
     player.vx = nCos * fwd - nSin * lat;
@@ -102,43 +95,65 @@ FS.Physics = (() => {
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    resolveTrackBounds(state, player);
-    updateLapProgress(state, player);
+    resolveSolidObstacles(track, player);
+    updateFinishZone(state, player);
   }
 
-  function resolveTrackBounds(state, r) {
-    const track = state.track;
-    const proj = FS.Levels.projectOntoTrack(track, r.x, r.y, r.trackIdx);
-    r.trackIdx = proj.idx;
+  // Solid circle vs AABB resolution for walls, racks, and safety barriers
+  function resolveSolidObstacles(track, r) {
+    for (const box of track.obstacles) {
+      const closestX = Math.max(box.x, Math.min(r.x, box.x + box.w));
+      const closestY = Math.max(box.y, Math.min(r.y, box.y + box.h));
+      const dx = r.x - closestX;
+      const dy = r.y - closestY;
+      const distSq = dx * dx + dy * dy;
 
-    const maxLat = track.halfWidth - r.r - 4;
-    if (Math.abs(proj.lat) > maxLat) {
-      const sign = Math.sign(proj.lat) || 1;
-      const push = Math.abs(proj.lat) - maxLat;
-      r.x -= proj.p.nx * sign * push;
-      r.y -= proj.p.ny * sign * push;
+      if (distSq < r.r * r.r) {
+        const dist = Math.sqrt(distSq);
+        let nx = 0;
+        let ny = 0;
+        let overlap = 0;
 
-      const vNorm = r.vx * proj.p.nx + r.vy * proj.p.ny;
-      if (vNorm * sign > 0) {
-        r.vx -= proj.p.nx * vNorm * 1.25;
-        r.vy -= proj.p.ny * vNorm * 1.25;
-        r.vx *= 0.9;
-        r.vy *= 0.9;
+        if (dist > 0.0001) {
+          nx = dx / dist;
+          ny = dy / dist;
+          overlap = r.r - dist;
+        } else {
+          // Center inside AABB fallback: push out nearest edge
+          const left = r.x - box.x;
+          const right = box.x + box.w - r.x;
+          const top = r.y - box.y;
+          const bottom = box.y + box.h - r.y;
+          const minEdge = Math.min(left, right, top, bottom);
+          if (minEdge === left) { nx = -1; overlap = left + r.r; }
+          else if (minEdge === right) { nx = 1; overlap = right + r.r; }
+          else if (minEdge === top) { ny = -1; overlap = top + r.r; }
+          else { ny = 1; overlap = bottom + r.r; }
+        }
+
+        r.x += nx * overlap;
+        r.y += ny * overlap;
+
+        const vn = r.vx * nx + r.vy * ny;
+        if (vn < 0) {
+          r.vx -= nx * vn * 1.25;
+          r.vy -= ny * vn * 1.25;
+          r.vx *= 0.88;
+          r.vy *= 0.88;
+        }
       }
     }
-    r.s = proj.s;
   }
 
-  function updateLapProgress(state, r) {
+  function updateFinishZone(state, r) {
     if (state.mode !== "playing") return;
-    const curS = r.s;
-    if (curS >= 0.2 && curS < 0.45) r.sectors.add(1);
-    else if (curS >= 0.45 && curS < 0.72) r.sectors.add(2);
-    else if (curS >= 0.72 && curS < 0.96) r.sectors.add(3);
+    const fa = state.track.finishArea;
+    const inside =
+      r.x >= fa.x && r.x <= fa.x + fa.w &&
+      r.y >= fa.y && r.y <= fa.y + fa.h;
 
-    if (r._prevS !== undefined && r._prevS > 0.8 && curS < 0.2 && r.sectors.size === 3) {
+    if (inside && !r.inFinishZone && state.raceTime > 3.0) {
       r.lap += 1;
-      r.sectors.clear();
       FS.Scoring.recordLap(state);
       if (r.lap >= FS.CONSTANTS.TOTAL_LAPS && state.trackIdx === 0 && state.unlockedLevels < 2) {
         state.unlockedLevels = 2;
@@ -146,10 +161,10 @@ FS.Physics = (() => {
         FS.UI.syncLevelCards(state);
         FS.UI.showBanner(state, "LEVEL 2 UNLOCKED!", "#2DF29B", 2.0);
       } else {
-        FS.UI.showBanner(state, `LAP ${Math.min(FS.CONSTANTS.TOTAL_LAPS, r.lap + 1)}`, "#F5B82E", 1.2);
+        FS.UI.showBanner(state, `LAP ${Math.min(FS.CONSTANTS.TOTAL_LAPS, r.lap + 1)}`, "#F5B82E", 1.1);
       }
     }
-    r._prevS = curS;
+    r.inFinishZone = inside;
   }
 
   return { createPlayerRacer, step };

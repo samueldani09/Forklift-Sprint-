@@ -1,23 +1,19 @@
-// js/renderer.js — Flat 2D industrial warehouse Canvas renderer.
-// Palette: industrial yellow, orange, navy, grey, and safety green.
+// js/renderer.js — Single-screen top-down 2D warehouse map renderer.
 window.FS = window.FS || {};
 
 FS.Renderer = (() => {
   const PALETTE = {
     navy: "#1D2D44",
     navyDark: "#142030",
-    slateBg: "#2E3A48",
-    floorGrey: "#4C5866",
-    floorLine: "#3F4B58",
-    laneGrey: "#C9CFD6",
-    laneEdge: "#CFD5DC",
+    slateBg: "#263240",
+    floorGrey: "#C5CBD2",
+    floorTile: "#B4BCC4",
     yellow: "#F5B82E",
     orange: "#F27D24",
     green: "#22B573",
-    greenSoft: "rgba(34, 181, 115, 0.22)",
+    greenSoft: "rgba(34, 181, 115, 0.20)",
     greenActive: "rgba(34, 181, 115, 0.40)",
     crateWood: "#D98E38",
-    crateAlt: "#C77B2E",
     steel: "#AEB8C2",
     white: "#F4F6F8",
     red: "#E04848"
@@ -41,307 +37,185 @@ FS.Renderer = (() => {
     canvas.height = Math.floor(state.view.height * dpr);
   }
 
-  // Deterministic pseudo-random generator for stable rack placement
-  function mulberry32(seed) {
-    let a = seed;
-    return function () {
-      a |= 0;
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function generateStorageRacks(track) {
-    const { width, height, samples, halfWidth: hw, def } = track;
-    const rng = mulberry32(def.name.length * 911 + 42);
-    const racks = [];
-
-    for (let tries = 0; tries < 240 && racks.length < 28; tries++) {
-      const x = 130 + rng() * (width - 260);
-      const y = 130 + rng() * (height - 260);
-      const vertical = rng() > 0.58;
-      const w = 132 + Math.floor(rng() * 3) * 28;
-      const h = 48;
-      const boxCount = Math.max(3, Math.floor(w / 42));
-
-      // Keep well clear of driving lanes
-      let clear = true;
-      const pad = hw + Math.max(w, h) * 0.58 + 38;
-      for (let i = 0; i < samples.length; i += 4) {
-        if (Math.hypot(x - samples[i].x, y - samples[i].y) < pad) {
-          clear = false;
-          break;
-        }
-      }
-      if (!clear) continue;
-
-      // Avoid overlapping other racks
-      for (const r of racks) {
-        const minGap = (Math.max(w, h) + Math.max(r.w, r.h)) * 0.55 + 24;
-        if (Math.hypot(x - r.x, y - r.y) < minGap) {
-          clear = false;
-          break;
-        }
-      }
-      if (!clear) continue;
-
-      racks.push({ x, y, w, h, vertical, boxCount });
-    }
-    return racks;
-  }
-
-  function drawStorageRack(g, r) {
-    g.save();
-    g.translate(r.x, r.y);
-    if (r.vertical) g.rotate(Math.PI / 2);
-
-    // Flat navy rack frame
-    g.fillStyle = PALETTE.navy;
-    g.strokeStyle = PALETTE.navyDark;
-    g.lineWidth = 3;
-    g.fillRect(-r.w / 2, -r.h / 2, r.w, r.h);
-    g.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h);
-
-    // Top/bottom yellow beam rails
-    g.fillStyle = PALETTE.yellow;
-    g.fillRect(-r.w / 2 + 4, -r.h / 2 + 4, r.w - 8, 5);
-    g.fillRect(-r.w / 2 + 4, r.h / 2 - 9, r.w - 8, 5);
-
-    // Flat cargo boxes inside rack
-    const innerW = r.w - 16;
-    const slotW = innerW / r.boxCount;
-    for (let i = 0; i < r.boxCount; i++) {
-      const bx = -innerW / 2 + i * slotW + 3;
-      const bw = slotW - 6;
-      const bh = r.h - 22;
-      g.fillStyle = i % 2 === 0 ? PALETTE.crateWood : PALETTE.orange;
-      g.strokeStyle = PALETTE.navyDark;
-      g.lineWidth = 2;
-      g.fillRect(bx, -bh / 2, bw, bh);
-      g.strokeRect(bx, -bh / 2, bw, bh);
-
-      // Simple tape line
-      g.fillStyle = PALETTE.navyDark;
-      g.fillRect(bx + 2, -1.5, bw - 4, 3);
-    }
-
-    g.restore();
-  }
-
-  function drawPaintedLoadingZone(g, x, y, angle, len, width, label) {
-    g.save();
-    g.translate(x, y);
-    g.rotate(angle);
-
-    g.fillStyle = "rgba(245, 184, 46, 0.14)";
-    g.fillRect(-len / 2, -width / 2, len, width);
-
-    g.strokeStyle = PALETTE.yellow;
-    g.lineWidth = 3;
-    g.setLineDash([12, 8]);
-    g.strokeRect(-len / 2, -width / 2, len, width);
-    g.setLineDash([]);
-
-    g.fillStyle = PALETTE.navy;
-    g.font = "800 13px system-ui, sans-serif";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText(label, 0, 0);
-    g.restore();
-  }
-
   function bakeTrack(track) {
-    const { width, height, samples, halfWidth: hw, def } = track;
+    const { width, height, wallThickness: wt, obstacles, loadingBays, finishArea, startPos } = track;
     const off = document.createElement("canvas");
     off.width = width;
     off.height = height;
     const g = off.getContext("2d");
 
-    // 1. Flat warehouse floor + concrete slab lines
-    g.fillStyle = def.theme === "yard" ? "#45525C" : PALETTE.floorGrey;
+    // 1. Warehouse floor tiles
+    g.fillStyle = PALETTE.floorGrey;
     g.fillRect(0, 0, width, height);
 
-    g.strokeStyle = PALETTE.floorLine;
+    g.strokeStyle = PALETTE.floorTile;
     g.lineWidth = 2;
-    for (let x = 0; x < width; x += 100) {
-      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, height); g.stroke();
+    const tile = 64;
+    for (let x = wt; x < width - wt; x += tile) {
+      g.beginPath(); g.moveTo(x, wt); g.lineTo(x, height - wt); g.stroke();
     }
-    for (let y = 0; y < height; y += 100) {
-      g.beginPath(); g.moveTo(0, y); g.lineTo(width, y); g.stroke();
+    for (let y = wt; y < height - wt; y += tile) {
+      g.beginPath(); g.moveTo(wt, y); g.lineTo(width - wt, y); g.stroke();
     }
 
-    const trace = () => {
-      g.beginPath();
-      g.moveTo(samples[0].x, samples[0].y);
-      for (let i = 1; i < samples.length; i++) g.lineTo(samples[i].x, samples[i].y);
-      g.closePath();
-    };
-
-    g.lineJoin = "round";
-    g.lineCap = "round";
-
-    // 2. Clean outer navy border + alternating yellow/navy safety stripes
-    trace();
-    g.strokeStyle = PALETTE.navyDark;
-    g.lineWidth = hw * 2 + 38;
-    g.stroke();
-
-    trace();
-    g.strokeStyle = PALETTE.navy;
-    g.lineWidth = hw * 2 + 28;
-    g.stroke();
-
-    trace();
-    g.setLineDash([28, 28]);
+    // Clear driving lane perimeter guide
     g.strokeStyle = PALETTE.yellow;
-    g.lineWidth = hw * 2 + 22;
-    g.stroke();
-    g.setLineDash([]);
-
-    // 3. Flat clear driving lane surface
-    trace();
-    g.strokeStyle = def.theme === "yard" ? "#B8C0C8" : PALETTE.laneGrey;
-    g.lineWidth = hw * 2;
-    g.stroke();
-
-    // Inner painted lane edge lines (yellow)
-    trace();
-    g.strokeStyle = PALETTE.yellow;
-    g.lineWidth = hw * 2 - 12;
-    g.stroke();
-
-    trace();
-    g.strokeStyle = def.theme === "yard" ? "#B8C0C8" : PALETTE.laneGrey;
-    g.lineWidth = hw * 2 - 22;
-    g.stroke();
-
-    // Crisp dashed center divider
-    trace();
-    g.setLineDash([26, 28]);
-    g.strokeStyle = PALETTE.white;
     g.lineWidth = 4;
-    g.stroke();
+    g.setLineDash([22, 18]);
+    g.strokeRect(wt + 48, wt + 48, width - (wt + 48) * 2, height - (wt + 48) * 2);
     g.setLineDash([]);
 
-    // 4. Start / Finish checkered line + staging box
-    const s0 = samples[0];
-    const startAngle = Math.atan2(s0.ty, s0.tx);
-    drawPaintedLoadingZone(
-      g,
-      s0.x - s0.tx * 74,
-      s0.y - s0.ty * 74,
-      startAngle,
-      78,
-      74,
-      "BAY 01"
-    );
-
-    g.save();
-    g.translate(s0.x, s0.y);
-    g.rotate(startAngle);
-    const cols = 12;
-    const cellW = 14;
-    const cellH = (hw * 2 - 18) / cols;
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < cols; c++) {
-        g.fillStyle = (r + c) % 2 === 0 ? PALETTE.white : PALETTE.navy;
-        g.fillRect(-cellW + r * cellW, -(hw - 9) + c * cellH, cellW, cellH);
-      }
+    // 2. Loading bays
+    for (const bay of loadingBays) {
+      g.fillStyle = "rgba(245, 184, 46, 0.18)";
+      g.fillRect(bay.x, bay.y, bay.w, bay.h);
+      g.strokeStyle = PALETTE.yellow;
+      g.lineWidth = 3;
+      g.setLineDash([10, 8]);
+      g.strokeRect(bay.x, bay.y, bay.w, bay.h);
+      g.setLineDash([]);
+      g.fillStyle = PALETTE.navy;
+      g.font = "800 13px system-ui, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(bay.label, bay.x + bay.w / 2, bay.y + bay.h / 2);
     }
+
+    // 3. Starting position pad
+    g.save();
+    g.translate(startPos.x, startPos.y);
+    g.rotate(startPos.angle);
+    g.fillStyle = "rgba(29, 45, 68, 0.14)";
+    g.fillRect(-32, -26, 64, 52);
+    g.strokeStyle = PALETTE.navy;
+    g.lineWidth = 3;
+    g.strokeRect(-32, -26, 64, 52);
+    g.fillStyle = PALETTE.navy;
+    g.font = "900 11px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.fillText("START", 0, -32);
     g.restore();
 
-    // 5. Painted direction arrows along driving lane
-    for (let i = 20; i < samples.length; i += 40) {
-      const sp = samples[i];
-      g.save();
-      g.translate(sp.x, sp.y);
-      g.rotate(Math.atan2(sp.ty, sp.tx));
-      g.fillStyle = "rgba(29, 45, 68, 0.22)";
-      g.beginPath();
-      g.moveTo(16, 0);
-      g.lineTo(-10, -14);
-      g.lineTo(-4, 0);
-      g.lineTo(-10, 14);
-      g.closePath();
-      g.fill();
-      g.restore();
+    // 4. Finish area (checkered strip)
+    const cols = 4;
+    const rows = 6;
+    const cw = finishArea.w / cols;
+    const ch = finishArea.h / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        g.fillStyle = (r + c) % 2 === 0 ? PALETTE.white : PALETTE.navy;
+        g.fillRect(finishArea.x + c * cw, finishArea.y + r * ch, cw, ch);
+      }
     }
+    g.strokeStyle = PALETTE.yellow;
+    g.lineWidth = 3;
+    g.strokeRect(finishArea.x, finishArea.y, finishArea.w, finishArea.h);
+    g.fillStyle = PALETTE.navyDark;
+    g.fillRect(finishArea.x + 8, finishArea.y + finishArea.h / 2 - 11, finishArea.w - 16, 22);
+    g.fillStyle = PALETTE.yellow;
+    g.font = "900 11px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("FINISH", finishArea.x + finishArea.w / 2, finishArea.y + finishArea.h / 2);
 
-    // 6. Flat storage racks with cargo boxes outside the track
-    const racks = generateStorageRacks(track);
-    for (const rack of racks) {
-      drawStorageRack(g, rack);
+    // 5. Solid walls, racks, and safety barriers
+    for (const ob of obstacles) {
+      if (ob.kind === "wall") {
+        g.fillStyle = PALETTE.navyDark;
+        g.fillRect(ob.x, ob.y, ob.w, ob.h);
+        g.strokeStyle = PALETTE.yellow;
+        g.lineWidth = 2;
+        g.strokeRect(ob.x + 1, ob.y + 1, ob.w - 2, ob.h - 2);
+      } else if (ob.kind === "rack") {
+        g.fillStyle = PALETTE.navy;
+        g.strokeStyle = PALETTE.navyDark;
+        g.lineWidth = 3;
+        g.fillRect(ob.x, ob.y, ob.w, ob.h);
+        g.strokeRect(ob.x, ob.y, ob.w, ob.h);
+
+        // Top/bottom yellow safety rails
+        g.fillStyle = PALETTE.yellow;
+        g.fillRect(ob.x + 4, ob.y + 4, ob.w - 8, 5);
+        g.fillRect(ob.x + 4, ob.y + ob.h - 9, ob.w - 8, 5);
+
+        // Stored cargo boxes
+        const count = Math.max(2, Math.floor((ob.w - 20) / 56));
+        const bw = (ob.w - 20) / count;
+        for (let i = 0; i < count; i++) {
+          g.fillStyle = i % 2 === 0 ? PALETTE.crateWood : PALETTE.orange;
+          g.strokeStyle = PALETTE.navyDark;
+          g.lineWidth = 2;
+          g.fillRect(ob.x + 10 + i * bw + 4, ob.y + 14, bw - 8, ob.h - 28);
+          g.strokeRect(ob.x + 10 + i * bw + 4, ob.y + 14, bw - 8, ob.h - 28);
+        }
+      } else if (ob.kind === "barrier") {
+        g.fillStyle = PALETTE.yellow;
+        g.strokeStyle = PALETTE.navyDark;
+        g.lineWidth = 2.5;
+        g.fillRect(ob.x, ob.y, ob.w, ob.h);
+        g.strokeRect(ob.x, ob.y, ob.w, ob.h);
+
+        // Simple alternating navy hazard blocks
+        g.fillStyle = PALETTE.navy;
+        if (ob.w >= ob.h) {
+          for (let x = ob.x + 6; x < ob.x + ob.w - 10; x += 22) {
+            g.fillRect(x, ob.y + 3, 10, ob.h - 6);
+          }
+        } else {
+          for (let y = ob.y + 6; y < ob.y + ob.h - 10; y += 22) {
+            g.fillRect(ob.x + 3, y, ob.w - 6, 10);
+          }
+        }
+      }
     }
 
     track.bgCanvas = off;
   }
 
-  function updateCamera(state, dt) {
-    const p = state.player;
-    if (!p) return;
-    const leadX = p.x + p.vx * 0.22;
-    const leadY = p.y + p.vy * 0.22;
-    state.camera.x += (leadX - state.camera.x) * Math.min(1, dt * 6);
-    state.camera.y += (leadY - state.camera.y) * Math.min(1, dt * 6);
-
-    const baseZoom = Math.min(1.02, Math.max(0.68, Math.min(state.view.width, state.view.height) / 760));
-    const targetZoom = state.mode === "title" ? baseZoom * 0.78 : baseZoom;
-    state.camera.zoom += (targetZoom - state.camera.zoom) * Math.min(1, dt * 3.5);
+  // Fit entire playable map cleanly inside viewport
+  function updateCamera(state) {
+    if (!state.track) return;
+    const { width, height } = state.view;
+    const scaleX = width / state.track.width;
+    const scaleY = height / state.track.height;
+    state.camera.zoom = Math.min(scaleX, scaleY) * 0.96;
+    state.camera.x = state.track.width / 2;
+    state.camera.y = state.track.height / 2;
   }
 
-  function drawCargoBox(g, x, y, angle, size, highlightStroke) {
+  function drawCargoBox(g, x, y, angle, size, strokeColor) {
     g.save();
     g.translate(x, y);
     g.rotate(angle);
     g.fillStyle = PALETTE.crateWood;
-    g.strokeStyle = highlightStroke || PALETTE.navyDark;
+    g.strokeStyle = strokeColor || PALETTE.navyDark;
     g.lineWidth = 2.5;
     g.fillRect(-size / 2, -size / 2, size, size);
     g.strokeRect(-size / 2, -size / 2, size, size);
-
-    // Flat safety-green strap across crate
     g.fillStyle = PALETTE.green;
-    g.fillRect(-3.5, -size / 2 + 2, 7, size - 4);
+    g.fillRect(-3, -size / 2 + 2, 6, size - 4);
     g.restore();
   }
 
-  function drawCheckpointBay(g, cp, carrying) {
+  function drawCheckpoint(g, cp, carrying) {
     g.save();
     g.translate(cp.x, cp.y);
-    g.rotate(cp.angle);
 
     g.fillStyle = carrying ? PALETTE.greenActive : PALETTE.greenSoft;
-    g.fillRect(-cp.len / 2, -cp.width / 2, cp.len, cp.width);
-
-    // Clean corner brackets & dashed border
+    g.fillRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
     g.strokeStyle = PALETTE.green;
-    g.lineWidth = carrying ? 5 : 3;
-    g.setLineDash([14, 10]);
-    g.strokeRect(-cp.len / 2, -cp.width / 2, cp.len, cp.width);
+    g.lineWidth = carrying ? 4 : 2.5;
+    g.setLineDash([10, 8]);
+    g.strokeRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
     g.setLineDash([]);
 
-    // Simple flat chevron
-    g.strokeStyle = carrying ? PALETTE.white : PALETTE.navy;
-    g.lineWidth = 4;
-    g.beginPath();
-    g.moveTo(-24, -18);
-    g.lineTo(-10, 0);
-    g.lineTo(-24, 18);
-    g.moveTo(10, -18);
-    g.lineTo(24, 0);
-    g.lineTo(10, 18);
-    g.stroke();
-
-    // Label
-    g.fillStyle = carrying ? PALETTE.navyDark : PALETTE.navy;
-    g.fillRect(-44, -cp.width / 2 + 8, 88, 22);
+    g.fillStyle = PALETTE.navyDark;
+    g.fillRect(-26, -11, 52, 22);
     g.fillStyle = carrying ? PALETTE.yellow : PALETTE.white;
-    g.font = "800 12px system-ui, sans-serif";
+    g.font = "800 11px system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText("DROP BAY", 0, -cp.width / 2 + 19);
+    g.fillText(cp.label, 0, 0);
 
     g.restore();
   }
@@ -351,68 +225,53 @@ FS.Renderer = (() => {
     g.translate(r.x, r.y);
     g.rotate(r.angle);
 
-    // Wheels (flat navy blocks)
     g.fillStyle = PALETTE.navyDark;
-    g.fillRect(-19, -18, 12, 6);
-    g.fillRect(-19, 12, 12, 6);
-    g.fillRect(3, -19, 13, 7);
-    g.fillRect(3, 12, 13, 7);
+    g.fillRect(-17, -16, 11, 5);
+    g.fillRect(-17, 11, 11, 5);
+    g.fillRect(3, -17, 12, 6);
+    g.fillRect(3, 11, 12, 6);
 
-    // Front steel forks
     g.fillStyle = PALETTE.steel;
     g.strokeStyle = PALETTE.navyDark;
     g.lineWidth = 1.5;
-    g.fillRect(16, -11, 20, 4.5);
-    g.strokeRect(16, -11, 20, 4.5);
-    g.fillRect(16, 6.5, 20, 4.5);
-    g.strokeRect(16, 6.5, 20, 4.5);
+    g.fillRect(14, -10, 18, 4);
+    g.strokeRect(14, -10, 18, 4);
+    g.fillRect(14, 6, 18, 4);
+    g.strokeRect(14, 6, 18, 4);
 
-    // Mast bar
     g.fillStyle = PALETTE.navy;
-    g.fillRect(13, -14, 5, 28);
+    g.fillRect(11, -13, 4, 26);
 
-    // Industrial yellow chassis with clean navy outline
     g.fillStyle = PALETTE.yellow;
     g.strokeStyle = PALETTE.navyDark;
-    g.lineWidth = 2.5;
-    g.fillRect(-22, -14, 36, 28);
-    g.strokeRect(-22, -14, 36, 28);
+    g.lineWidth = 2.2;
+    g.fillRect(-20, -13, 32, 26);
+    g.strokeRect(-20, -13, 32, 26);
 
-    // Flat orange rear safety bumper stripe
     g.fillStyle = PALETTE.orange;
-    g.fillRect(-21, -12, 6, 24);
+    g.fillRect(-19, -11, 5, 22);
 
-    // Cab roll cage
     g.fillStyle = PALETTE.navy;
-    g.fillRect(-10, -11, 20, 22);
-    g.strokeStyle = PALETTE.steel;
-    g.lineWidth = 1.5;
-    g.strokeRect(-8, -9, 16, 18);
+    g.fillRect(-9, -10, 18, 20);
 
-    // Simple blinking flat beacon (no heavy glow)
     const blink = Math.floor(elapsedTime * 4) % 2 === 0;
     g.fillStyle = blink ? PALETTE.orange : PALETTE.yellow;
-    g.strokeStyle = PALETTE.navyDark;
-    g.lineWidth = 1.5;
     g.beginPath();
-    g.arc(-2, 0, 4, 0, Math.PI * 2);
+    g.arc(-1, 0, 3.5, 0, Math.PI * 2);
     g.fill();
-    g.stroke();
 
-    // Brake / reverse light indicators
     if (r.braking) {
       g.fillStyle = PALETTE.red;
-      g.fillRect(-24, -10, 3, 6);
-      g.fillRect(-24, 4, 3, 6);
+      g.fillRect(-22, -9, 3, 5);
+      g.fillRect(-22, 4, 3, 5);
     } else if (r.reversing) {
       g.fillStyle = PALETTE.white;
-      g.fillRect(-24, -9, 3, 5);
-      g.fillRect(-24, 4, 3, 5);
+      g.fillRect(-22, -8, 3, 4);
+      g.fillRect(-22, 4, 3, 4);
     }
 
-    // Carried cargo box sitting cleanly on forks
     if (r.carrying) {
-      drawCargoBox(g, 29, 0, 0, 24, PALETTE.green);
+      drawCargoBox(g, 26, 0, 0, 22, PALETTE.green);
     }
 
     g.restore();
@@ -436,23 +295,21 @@ FS.Renderer = (() => {
 
     const carrying = Boolean(state.player && state.player.carrying);
     for (const cp of state.cargo.checkpoints) {
-      drawCheckpointBay(ctx, cp, carrying);
+      drawCheckpoint(ctx, cp, carrying);
     }
 
     for (const p of state.cargo.pickups) {
       if (!p.active) continue;
-      // Flat painted pickup pad under each box
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(p.angle);
-      ctx.fillStyle = "rgba(245, 184, 46, 0.28)";
+      ctx.fillStyle = "rgba(245, 184, 46, 0.25)";
       ctx.strokeStyle = PALETTE.yellow;
-      ctx.lineWidth = 2.5;
-      ctx.fillRect(-20, -20, 40, 40);
-      ctx.strokeRect(-20, -20, 40, 40);
+      ctx.lineWidth = 2;
+      ctx.fillRect(-18, -18, 36, 36);
+      ctx.strokeRect(-18, -18, 36, 36);
       ctx.restore();
-
-      drawCargoBox(ctx, p.x, p.y, p.angle, 26, PALETTE.navyDark);
+      drawCargoBox(ctx, p.x, p.y, p.angle, 24, PALETTE.navyDark);
     }
 
     if (state.player) {

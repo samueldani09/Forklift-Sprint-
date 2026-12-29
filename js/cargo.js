@@ -1,40 +1,28 @@
-// js/cargo.js — Cargo pickup pallets and delivery checkpoint zones.
+// js/cargo.js — Cargo pickup zones and delivery checkpoints on single-screen map.
 window.FS = window.FS || {};
 
 FS.Cargo = (() => {
   function initForTrack(state) {
-    const track = state.track;
-    const def = track.def;
-    const hw = track.halfWidth;
+    const def = state.track.def;
 
-    const pickups = def.palletFracs.map((f, i) => {
-      const sp = FS.Levels.sampleAtFrac(track, f);
-      const offset = (def.palletOffsets[i] || 0) * hw;
-      return {
-        id: i,
-        x: sp.x + sp.nx * offset,
-        y: sp.y + sp.ny * offset,
-        angle: Math.atan2(sp.ty, sp.tx),
-        active: true,
-        respawnTimer: 0
-      };
-    });
+    const pickups = def.cargoZones.map((cz, i) => ({
+      id: i,
+      x: cz.x,
+      y: cz.y,
+      angle: cz.angle || 0,
+      active: true,
+      respawnTimer: 0
+    }));
 
-    const checkpoints = def.checkpointFracs.map((f, i) => {
-      const sp = FS.Levels.sampleAtFrac(track, f);
-      return {
-        id: i,
-        x: sp.x,
-        y: sp.y,
-        tx: sp.tx,
-        ty: sp.ty,
-        nx: sp.nx,
-        ny: sp.ny,
-        angle: Math.atan2(sp.ty, sp.tx),
-        len: 108,
-        width: hw * 1.65
-      };
-    });
+    const checkpoints = def.checkpoints.map((cp, i) => ({
+      id: i,
+      x: cp.x,
+      y: cp.y,
+      w: cp.w,
+      h: cp.h,
+      angle: cp.angle || 0,
+      label: cp.label || `CP ${i + 1}`
+    }));
 
     state.cargo = {
       pickups,
@@ -48,7 +36,6 @@ FS.Cargo = (() => {
   function update(state, dt) {
     const { player, cargo } = state;
 
-    // Respawn collected pallets
     for (const p of cargo.pickups) {
       if (!p.active) {
         p.respawnTimer -= dt;
@@ -63,47 +50,44 @@ FS.Cargo = (() => {
 
     const cos = Math.cos(player.angle);
     const sin = Math.sin(player.angle);
-    const forkX = player.x + cos * 24;
-    const forkY = player.y + sin * 24;
+    const forkX = player.x + cos * 22;
+    const forkY = player.y + sin * 22;
 
-    // Pickup check when forks are empty
     if (!player.carrying) {
       for (const p of cargo.pickups) {
         if (!p.active) continue;
-        if (Math.hypot(forkX - p.x, forkY - p.y) < 34 || Math.hypot(player.x - p.x, player.y - p.y) < 30) {
+        if (Math.hypot(forkX - p.x, forkY - p.y) < 32 || Math.hypot(player.x - p.x, player.y - p.y) < 28) {
           p.active = false;
-          p.respawnTimer = 8.0;
+          p.respawnTimer = 7.5;
           player.carrying = true;
           FS.Scoring.addPickup(state);
-          FS.UI.showBanner(state, "CARGO LOADED — HIT DROP BAY", "#F5B82E", 1.3);
+          FS.UI.showBanner(state, "CARGO LOADED — HIT DROP BAY", "#F5B82E", 1.2);
           break;
         }
       }
       return;
     }
 
-    // Delivery checkpoint check while carrying cargo
     for (const cp of cargo.checkpoints) {
-      const dx = player.x - cp.x;
-      const dy = player.y - cp.y;
-      const localT = dx * cp.tx + dy * cp.ty;
-      const localN = dx * cp.nx + dy * cp.ny;
-      if (Math.abs(localT) < cp.len * 0.58 && Math.abs(localN) < cp.width * 0.52) {
+      if (
+        Math.abs(player.x - cp.x) < cp.w * 0.5 &&
+        Math.abs(player.y - cp.y) < cp.h * 0.5
+      ) {
         const speedKmh = Math.round(player.speed * 0.145);
         const fastDelivery = speedKmh >= FS.CONSTANTS.MIN_SPEED_BONUS_KMH;
 
         player.carrying = false;
         player.boost = 1.0;
-        player.boostTimer = fastDelivery ? 1.85 : 1.1;
+        player.boostTimer = fastDelivery ? 1.7 : 1.05;
         cargo.deliveries += 1;
         cargo.streak = fastDelivery ? cargo.streak + 1 : 0;
 
         FS.Scoring.addDelivery(state, fastDelivery);
         FS.UI.showBanner(
           state,
-          fastDelivery ? `SPEED DROP! (${speedKmh} KM/H)` : "CARGO DELIVERED!",
+          fastDelivery ? `${cp.label} SPEED DROP! (${speedKmh} KM/H)` : `${cp.label} DELIVERED!`,
           fastDelivery ? "#2DF29B" : "#F5B82E",
-          1.4
+          1.3
         );
         break;
       }
