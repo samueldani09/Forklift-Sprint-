@@ -12,7 +12,7 @@ window.FS = window.FS || {};
     FS.Scoring.reset(state);
 
     state.raceTime = 0;
-    state.countdownTimer = FS.CONSTANTS.LEVEL_TIME_LIMIT;
+    state.countdownTimer = state.track.def.timeLimit || FS.CONSTANTS.LEVEL_TIME_LIMIT;
     state.timeUpShown = false;
     state.camera.x = state.player.x;
     state.camera.y = state.player.y;
@@ -25,7 +25,10 @@ window.FS = window.FS || {};
     state.mode = "playing";
     FS.Input.clearAll();
     FS.UI.showOverlay(null);
-    FS.UI.showBanner(state, "SPRINT STARTED!", "#F5B82E", 1.1);
+    const introMsg = state.trackIdx === 0
+      ? "PICK UP CARGO → DELIVER TO MATCHING BAY"
+      : "SPRINT STARTED!";
+    FS.UI.showBanner(state, introMsg, "#F5B82E", 1.8);
   }
 
   function goToMenu() {

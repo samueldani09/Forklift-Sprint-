@@ -10,32 +10,29 @@ FS.Levels = (() => {
     {
       name: "Logistics Loop",
       theme: "warehouse",
-      startPos: { x: 150, y: 585, angle: 0 },
-      finishArea: { x: 110, y: 525, w: 84, h: 120 },
-      // Solid interior racks and safety barriers
+      timeLimit: 180,
+      startPos: { x: 160, y: 580, angle: 0 },
+      finishArea: { x: 110, y: 520, w: 84, h: 120 },
+      // Limited, wide-spaced racks so beginners have generous turning room
       racks: [
-        { x: 260, y: 185, w: 260, h: 95, label: "RACK A" },
-        { x: 740, y: 185, w: 260, h: 95, label: "RACK B" },
-        { x: 470, y: 400, w: 340, h: 105, label: "RACK C" }
+        { x: 350, y: 270, w: 220, h: 80, label: "RACK A" },
+        { x: 710, y: 270, w: 220, h: 80, label: "RACK B" }
       ],
-      barriers: [
-        { x: 245, y: 400, w: 26, h: 110 },
-        { x: 1010, y: 400, w: 26, h: 110 }
-      ],
+      barriers: [],
       loadingBays: [
-        { x: 80, y: 100, w: 120, h: 74, label: "BAY 01" },
-        { x: 1080, y: 560, w: 120, h: 74, label: "BAY 02" }
+        { x: 85, y: 95, w: 120, h: 74, label: "BAY 01" },
+        { x: 1075, y: 555, w: 120, h: 74, label: "BAY 02" }
       ],
+      // 3 simple cargo boxes placed on a clean, easy-to-follow clockwise route
       cargoZones: [
-        { x: 380, y: 105, angle: 0 },
-        { x: 920, y: 105, angle: 0 },
-        { x: 1135, y: 345, angle: Math.PI / 2 },
-        { x: 640, y: 605, angle: Math.PI }
+        { x: 360, y: 120, angle: 0 },
+        { x: 1110, y: 240, angle: Math.PI / 2 },
+        { x: 640, y: 585, angle: Math.PI }
       ],
       checkpoints: [
-        { x: 640, y: 105, w: 96, h: 105, angle: 0, label: "CP 1" },
-        { x: 1135, y: 245, w: 110, h: 86, angle: Math.PI / 2, label: "CP 2" },
-        { x: 640, y: 605, w: 96, h: 105, angle: Math.PI, label: "CP 3" }
+        { x: 640, y: 120, w: 106, h: 106, angle: 0, label: "CP 1" },
+        { x: 1110, y: 420, w: 112, h: 96, angle: Math.PI / 2, label: "CP 2" },
+        { x: 400, y: 585, w: 106, h: 106, angle: Math.PI, label: "CP 3" }
       ]
     },
     {
