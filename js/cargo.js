@@ -68,8 +68,12 @@ FS.Cargo = (() => {
     const sin = Math.sin(player.angle);
     const box = player.carriedCargo;
 
-    box.x = player.x + cos * 36;
-    box.y = player.y + sin * 36;
+    const dropX = player.x + cos * 36;
+    const dropY = player.y + sin * 36;
+    const resolved = FS.Physics.resolveCircleObstacles(state.track, dropX, dropY, box.size * 0.52);
+
+    box.x = resolved.x;
+    box.y = resolved.y;
     box.angle = player.angle;
     box.active = true;
     box.respawnTimer = 0;

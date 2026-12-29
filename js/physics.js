@@ -39,6 +39,7 @@ FS.Physics = (() => {
       lap: 0,
       inFinishZone: false,
       steerInput: 0,
+      hitFlashTimer: 0,
       braking: false,
       reversing: false
     };
@@ -72,6 +73,9 @@ FS.Physics = (() => {
 
     if (player.boostTimer > 0) {
       player.boostTimer = Math.max(0, player.boostTimer - dt);
+    }
+    if (player.hitFlashTimer > 0) {
+      player.hitFlashTimer = Math.max(0, player.hitFlashTimer - dt);
     }
 
     const cos = Math.cos(player.angle);
@@ -142,20 +146,30 @@ FS.Physics = (() => {
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    resolveSolidObstacles(track, player);
+    // Two-pass collision resolution for rock-solid corner stability
+    const hitStrength = resolveEntityObstacles(track, player);
+    resolveEntityObstacles(track, player);
+    if (hitStrength > 75 && state.mode === "playing") {
+      player.hitFlashTimer = 0.18;
+    }
+
     updateFinishZone(state, player);
   }
 
-  // Solid circle vs AABB resolution for walls, racks, and safety barriers
-  function resolveSolidObstacles(track, r) {
+  // Reusable circle-vs-AABB resolver for forklift and cargo boxes
+  function resolveCircleObstacles(track, x, y, radius) {
+    let nxOut = 0;
+    let nyOut = 0;
+    let hit = false;
+
     for (const box of track.obstacles) {
-      const closestX = Math.max(box.x, Math.min(r.x, box.x + box.w));
-      const closestY = Math.max(box.y, Math.min(r.y, box.y + box.h));
-      const dx = r.x - closestX;
-      const dy = r.y - closestY;
+      const closestX = Math.max(box.x, Math.min(x, box.x + box.w));
+      const closestY = Math.max(box.y, Math.min(y, box.y + box.h));
+      const dx = x - closestX;
+      const dy = y - closestY;
       const distSq = dx * dx + dy * dy;
 
-      if (distSq < r.r * r.r) {
+      if (distSq < radius * radius) {
         const dist = Math.sqrt(distSq);
         let nx = 0;
         let ny = 0;
@@ -164,31 +178,53 @@ FS.Physics = (() => {
         if (dist > 0.0001) {
           nx = dx / dist;
           ny = dy / dist;
-          overlap = r.r - dist;
+          overlap = radius - dist;
         } else {
-          const left = r.x - box.x;
-          const right = box.x + box.w - r.x;
-          const top = r.y - box.y;
-          const bottom = box.y + box.h - r.y;
+          const left = x - box.x;
+          const right = box.x + box.w - x;
+          const top = y - box.y;
+          const bottom = box.y + box.h - y;
           const minEdge = Math.min(left, right, top, bottom);
-          if (minEdge === left) { nx = -1; overlap = left + r.r; }
-          else if (minEdge === right) { nx = 1; overlap = right + r.r; }
-          else if (minEdge === top) { ny = -1; overlap = top + r.r; }
-          else { ny = 1; overlap = bottom + r.r; }
+          if (minEdge === left) { nx = -1; overlap = left + radius; }
+          else if (minEdge === right) { nx = 1; overlap = right + radius; }
+          else if (minEdge === top) { ny = -1; overlap = top + radius; }
+          else { ny = 1; overlap = bottom + radius; }
         }
 
-        r.x += nx * overlap;
-        r.y += ny * overlap;
-
-        const vn = r.vx * nx + r.vy * ny;
-        if (vn < 0) {
-          r.vx -= nx * vn * 1.25;
-          r.vy -= ny * vn * 1.25;
-          r.vx *= 0.88;
-          r.vy *= 0.88;
-        }
+        x += nx * overlap;
+        y += ny * overlap;
+        nxOut = nx;
+        nyOut = ny;
+        hit = true;
       }
     }
+
+    // Hard clamp inside perimeter walls
+    const minX = track.wallThickness + radius;
+    const maxX = track.width - track.wallThickness - radius;
+    const minY = track.wallThickness + radius;
+    const maxY = track.height - track.wallThickness - radius;
+    x = Math.max(minX, Math.min(maxX, x));
+    y = Math.max(minY, Math.min(maxY, y));
+
+    return { x, y, nx: nxOut, ny: nyOut, hit };
+  }
+
+  function resolveEntityObstacles(track, r) {
+    const res = resolveCircleObstacles(track, r.x, r.y, r.r);
+    r.x = res.x;
+    r.y = res.y;
+    if (!res.hit) return 0;
+
+    const vn = r.vx * res.nx + r.vy * res.ny;
+    if (vn < 0) {
+      r.vx -= res.nx * vn * 1.2;
+      r.vy -= res.ny * vn * 1.2;
+      r.vx *= 0.88;
+      r.vy *= 0.88;
+      return Math.abs(vn);
+    }
+    return 0;
   }
 
   function updateFinishZone(state, r) {
@@ -213,5 +249,5 @@ FS.Physics = (() => {
     r.inFinishZone = inside;
   }
 
-  return { createPlayerRacer, step };
+  return { createPlayerRacer, step, resolveCircleObstacles };
 })();

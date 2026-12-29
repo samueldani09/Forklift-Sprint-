@@ -278,8 +278,8 @@ FS.Renderer = (() => {
     g.fillStyle = PALETTE.navy;
     g.fillRect(11, -13, 4.5, 26);
 
-    // Main counterweight body
-    g.fillStyle = PALETTE.yellow;
+    // Main counterweight body (flashes red briefly on hard wall/rack impact)
+    g.fillStyle = r.hitFlashTimer > 0 ? PALETTE.red : PALETTE.yellow;
     g.strokeStyle = PALETTE.navyDark;
     g.lineWidth = 2.5;
     g.fillRect(-20, -13, 32, 26);
