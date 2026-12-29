@@ -386,6 +386,40 @@ FS.Renderer = (() => {
 
     if (track.bgCanvas) ctx.drawImage(track.bgCanvas, 0, 0);
 
+    // Environmental switches & open-gate overlays
+    if (track.switches) {
+      for (const sw of track.switches) {
+        ctx.save();
+        ctx.translate(sw.x, sw.y);
+        ctx.fillStyle = sw.active ? PALETTE.greenActive : "rgba(242, 125, 36, 0.28)";
+        ctx.strokeStyle = sw.active ? PALETTE.green : PALETTE.orange;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, sw.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = PALETTE.navyDark;
+        ctx.fillRect(-22, -9, 44, 18);
+        ctx.fillStyle = sw.active ? PALETTE.green : PALETTE.yellow;
+        ctx.font = "900 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(sw.active ? `${sw.label} ON` : sw.label, 0, 0);
+        ctx.restore();
+      }
+    }
+    for (const ob of track.obstacles) {
+      if (!ob.open) continue;
+      ctx.fillStyle = "rgba(34, 181, 115, 0.24)";
+      ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+      ctx.strokeStyle = PALETTE.green;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+      ctx.setLineDash([]);
+    }
+
     const carriedCargo = state.player ? state.player.carriedCargo : null;
     for (const cp of state.cargo.checkpoints) {
       drawCheckpoint(ctx, cp, carriedCargo);

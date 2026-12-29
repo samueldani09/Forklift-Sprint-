@@ -166,6 +166,7 @@ FS.Physics = (() => {
     let hit = false;
 
     for (const box of track.obstacles) {
+      if (box.open) continue;
       const closestX = Math.max(box.x, Math.min(x, box.x + box.w));
       const closestY = Math.max(box.y, Math.min(y, box.y + box.h));
       const dx = x - closestX;

@@ -51,8 +51,12 @@ FS.Levels = (() => {
       ],
       barriers: [
         { x: 575, y: 545, w: 120, h: 24 },
-        { x: 1055, y: 330, w: 24, h: 125 },
-        { x: 195, y: 330, w: 24, h: 115 }
+        { x: 1055, y: 330, w: 24, h: 125, gateId: "gateB" },
+        { x: 195, y: 330, w: 24, h: 115, gateId: "gateA" }
+      ],
+      switches: [
+        { id: "sw1", x: 460, y: 295, r: 28, gateId: "gateA", label: "SW 1", active: false },
+        { id: "sw2", x: 1010, y: 295, r: 28, gateId: "gateB", label: "SW 2", active: false }
       ],
       loadingBays: [
         { x: 70, y: 90, w: 120, h: 70, label: "BAY 01" },
@@ -93,6 +97,7 @@ FS.Levels = (() => {
       height: MAP_H,
       wallThickness: WALL,
       obstacles,
+      switches: (def.switches || []).map((sw) => ({ ...sw, active: false })),
       loadingBays: def.loadingBays,
       finishArea: def.finishArea,
       startPos: def.startPos,

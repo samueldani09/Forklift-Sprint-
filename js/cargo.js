@@ -111,6 +111,20 @@ FS.Cargo = (() => {
 
     if (!player || state.mode !== "playing") return;
 
+    // Environmental switches (Level 2 gates)
+    if (state.track.switches) {
+      for (const sw of state.track.switches) {
+        if (sw.active) continue;
+        if (Math.hypot(player.x - sw.x, player.y - sw.y) < sw.r + player.r * 0.5) {
+          sw.active = true;
+          for (const ob of state.track.obstacles) {
+            if (ob.gateId === sw.gateId) ob.open = true;
+          }
+          FS.UI.showBanner(state, `${sw.label} ACTIVATED — ROUTE OPEN!`, "#2DF29B", 1.4);
+        }
+      }
+    }
+
     const wantInteract = FS.Input.consumeInteract();
 
     if (player.carriedCargo && wantInteract) {
