@@ -13,10 +13,13 @@ FS.UI = (() => {
     els.menuControlsView = document.getElementById("menuControlsView");
     els.levelList = document.getElementById("levelList");
 
+    els.hudLevel = document.getElementById("hudLevel");
     els.hudLap = document.getElementById("hudLap");
     els.hudTime = document.getElementById("hudTime");
     els.hudScore = document.getElementById("hudScore");
-    els.hudDrops = document.getElementById("hudDrops");
+    els.hudCheckpoints = document.getElementById("hudCheckpoints");
+    els.hudResources = document.getElementById("hudResources");
+    els.hudCargoStatus = document.getElementById("hudCargoStatus");
     els.hudSpeed = document.getElementById("hudSpeed");
     els.hudBoostPct = document.getElementById("hudBoostPct");
     els.hudBoostBar = document.getElementById("hudBoostBar");
@@ -141,16 +144,38 @@ FS.UI = (() => {
     const p = state.player;
     if (!p) return;
 
+    if (els.hudLevel) els.hudLevel.textContent = String(state.trackIdx + 1);
     els.hudLap.textContent = `${Math.min(FS.CONSTANTS.TOTAL_LAPS, p.lap + 1)} / ${FS.CONSTANTS.TOTAL_LAPS}`;
-    els.hudTime.textContent = FS.Scoring.formatTime(state.raceTime);
+
+    // Countdown timer formatted MM:SS
+    const rem = Math.max(0, Math.ceil(state.countdownTimer));
+    const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+    const ss = String(rem % 60).padStart(2, "0");
+    els.hudTime.textContent = `${mm}:${ss}`;
+    if (els.hudTime.parentElement) {
+      els.hudTime.parentElement.classList.toggle("chip-low", rem <= 15);
+    }
+
     els.hudScore.textContent = String(state.scoring.score);
-    els.hudDrops.textContent = String(state.cargo.deliveries);
+    const totalCp = state.cargo.checkpoints.length || 1;
+    if (els.hudCheckpoints) els.hudCheckpoints.textContent = `${state.cargo.deliveries} / ${totalCp}`;
+
+    const activePallets = state.cargo.pickups.filter((item) => item.active).length;
+    if (els.hudResources) els.hudResources.textContent = String(activePallets);
+
     els.hudSpeed.textContent = String(Math.round(p.speed * 0.145));
 
     const pct = Math.round(p.boost * 100);
-    els.hudBoostPct.textContent = p.boostTimer > 0 ? "BOOST!" : `${pct}%`;
+    els.hudBoostPct.textContent = p.boostTimer > 0 ? "MAX" : `${pct}%`;
     els.hudBoostBar.style.width = `${p.boostTimer > 0 ? 100 : pct}%`;
-    els.cargoBadge.classList.toggle("hidden", !p.carrying);
+
+    if (els.cargoBadge) {
+      els.cargoBadge.classList.toggle("loaded", p.carrying);
+      els.cargoBadge.classList.toggle("empty", !p.carrying);
+    }
+    if (els.hudCargoStatus) {
+      els.hudCargoStatus.textContent = p.carrying ? "LOADED" : "EMPTY";
+    }
   }
 
   return { init, showMenuView, syncLevelCards, showOverlay, updateBestLabel, showBanner, updateBanner, updateHUD };

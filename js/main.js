@@ -12,6 +12,8 @@ window.FS = window.FS || {};
     FS.Scoring.reset(state);
 
     state.raceTime = 0;
+    state.countdownTimer = FS.CONSTANTS.LEVEL_TIME_LIMIT;
+    state.timeUpShown = false;
     state.camera.x = state.player.x;
     state.camera.y = state.player.y;
     FS.UI.updateBestLabel(state);
@@ -49,6 +51,13 @@ window.FS = window.FS || {};
 
     if (state.mode === "playing") {
       state.raceTime += dt;
+      if (state.countdownTimer > 0) {
+        state.countdownTimer = Math.max(0, state.countdownTimer - dt);
+        if (state.countdownTimer === 0 && !state.timeUpShown) {
+          state.timeUpShown = true;
+          FS.UI.showBanner(state, "TIME UP!", "#E84855", 2.0);
+        }
+      }
     }
 
     FS.Physics.step(state, dt);

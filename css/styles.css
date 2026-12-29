@@ -603,3 +603,128 @@ body {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Commit 04 — Compact responsive gameplay HUD */
+.hud-pill-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 8px;
+}
+
+.hud-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 9px;
+  min-width: 52px;
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.hud-chip:last-child {
+  border-right: none;
+}
+
+.chip-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(248, 244, 236, 0.62);
+}
+
+.chip-val {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.15;
+}
+
+.chip-accent .chip-val {
+  color: var(--yellow);
+}
+
+.chip-low .chip-val {
+  color: #ff6b6b;
+}
+
+.cargo-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  min-width: 80px;
+}
+
+.cargo-pill.empty {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.cargo-pill.loaded {
+  border-color: var(--green);
+  background: rgba(20, 48, 36, 0.9);
+}
+
+.cargo-pill.loaded .chip-val {
+  color: #5cf5ad;
+}
+
+@media (max-width: 720px) {
+  .hud-tl {
+    top: 8px;
+    left: 8px;
+    right: 92px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .hud-pill-group {
+    padding: 3px 5px;
+  }
+
+  .hud-chip {
+    min-width: 42px;
+    padding: 1px 6px;
+  }
+
+  .chip-lbl {
+    font-size: 8px;
+  }
+
+  .chip-val {
+    font-size: 12px;
+  }
+
+  .hud-tr {
+    top: 8px;
+    right: 8px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+
+  .hud-br {
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .cargo-pill {
+    padding: 6px 8px;
+    min-width: 64px;
+  }
+
+  .speed-box {
+    min-width: 110px;
+    padding: 7px 10px;
+  }
+
+  .speed-num {
+    font-size: 22px;
+  }
+}

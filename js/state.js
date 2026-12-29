@@ -6,7 +6,8 @@ FS.CONSTANTS = {
   FIXED_DT: 1 / 60,
   MAX_FRAME_DT: 0.05,
   WORLD_PAD: 360,
-  MIN_SPEED_BONUS_KMH: 42
+  MIN_SPEED_BONUS_KMH: 42,
+  LEVEL_TIME_LIMIT: 120
 };
 
 FS.DIFFICULTIES = {
@@ -32,6 +33,8 @@ FS.createInitialState = function createInitialState() {
     // Timing & loop bookkeeping
     elapsedTime: 0,
     raceTime: 0,
+    countdownTimer: 120,
+    timeUpShown: false,
     accumulator: 0,
     lastTimestamp: 0,
     fps: 0,

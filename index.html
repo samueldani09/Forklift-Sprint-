@@ -9,14 +9,18 @@
 <body>
   <canvas id="gameCanvas"></canvas>
 
-  <!-- HUD -->
+  <!-- Compact Gameplay HUD (Commit 04) -->
   <div id="hud" class="hidden">
     <div class="hud-tl">
-      <div class="hud-card stat-box">
-        <div class="stat-line"><span>LAP</span><span class="stat-val" id="hudLap">1 / 3</span></div>
-        <div class="stat-line"><span>TIME</span><span class="stat-val" id="hudTime">00:00.0</span></div>
-        <div class="stat-line"><span>SCORE</span><span class="stat-val" id="hudScore">0</span></div>
-        <div class="stat-line"><span>DROPS</span><span class="stat-val" id="hudDrops">0</span></div>
+      <div class="hud-card hud-pill-group">
+        <div class="hud-chip"><span class="chip-lbl">LVL</span><span class="chip-val" id="hudLevel">1</span></div>
+        <div class="hud-chip"><span class="chip-lbl">SCORE</span><span class="chip-val" id="hudScore">0</span></div>
+        <div class="hud-chip chip-accent"><span class="chip-lbl">TIME</span><span class="chip-val" id="hudTime">02:00</span></div>
+      </div>
+      <div class="hud-card hud-pill-group">
+        <div class="hud-chip"><span class="chip-lbl">CP</span><span class="chip-val" id="hudCheckpoints">0 / 2</span></div>
+        <div class="hud-chip"><span class="chip-lbl">LAP</span><span class="chip-val" id="hudLap">1 / 3</span></div>
+        <div class="hud-chip"><span class="chip-lbl">PAL</span><span class="chip-val" id="hudResources">4</span></div>
       </div>
     </div>
 
@@ -28,21 +32,24 @@
     </div>
 
     <div class="hud-bl hud-card">
-      <span><span class="kbd">WASD</span>/<span class="kbd">↑↓←→</span> Drive</span>
-      <span><span class="kbd">SHIFT</span> Drift</span>
-      <span><span class="kbd">SPACE</span> Boost</span>
-      <span><span class="kbd">P</span> Pause</span>
+      <span><span class="kbd">WASD</span>Drive</span>
+      <span><span class="kbd">SHIFT</span>Drift</span>
+      <span><span class="kbd">SPACE</span>Boost</span>
+      <span><span class="kbd">P</span>Pause</span>
     </div>
 
     <div class="hud-br">
-      <div class="hud-card cargo-badge hidden" id="cargoBadge">Cargo Loaded • Hit Drop Bay</div>
+      <div class="hud-card cargo-pill empty" id="cargoBadge">
+        <span class="chip-lbl">CARGO</span>
+        <span class="chip-val" id="hudCargoStatus">EMPTY</span>
+      </div>
       <div class="hud-card speed-box">
         <div class="speed-top">
           <span class="speed-num" id="hudSpeed">0</span>
           <span class="speed-unit">KM/H</span>
         </div>
         <div class="boost-wrap">
-          <div class="boost-label"><span>Hydro-Boost</span><span id="hudBoostPct">35%</span></div>
+          <div class="boost-label"><span>BOOST</span><span id="hudBoostPct">35%</span></div>
           <div class="boost-track"><div class="boost-fill" id="hudBoostBar"></div></div>
         </div>
       </div>
