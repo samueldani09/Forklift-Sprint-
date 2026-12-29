@@ -812,3 +812,42 @@ body {
   font-size: 18px;
   color: var(--yellow);
 }
+
+/* Commit 14 — Compact Level 1 Tutorial Card */
+.tutorial-box {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  text-align: center;
+  border-color: rgba(245, 184, 46, 0.7);
+  max-width: min(360px, 60vw);
+}
+
+.tutorial-box.hidden {
+  display: none;
+}
+
+.tut-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--yellow);
+}
+
+.tut-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cream);
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .tutorial-box {
+    top: 72px;
+    max-width: 88vw;
+    padding: 6px 12px;
+  }
+}

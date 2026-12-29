@@ -31,11 +31,15 @@ FS.UI = (() => {
     els.cargoBadge = document.getElementById("cargoBadge");
     els.bannerText = document.getElementById("bannerText");
     els.bestTimeLabel = document.getElementById("bestTimeLabel");
+    els.tutorialBox = document.getElementById("tutorialBox");
+    els.tutTitle = document.getElementById("tutTitle");
+    els.tutText = document.getElementById("tutText");
 
     document.getElementById("btnStart").addEventListener("click", callbacks.onStart);
     document.getElementById("btnLevelsPlay").addEventListener("click", callbacks.onStart);
     document.getElementById("btnPause").addEventListener("click", callbacks.onTogglePause);
     document.getElementById("btnRestart").addEventListener("click", callbacks.onRestart);
+    document.getElementById("btnReplayTut").addEventListener("click", callbacks.onReplayTutorial);
     document.getElementById("btnResume").addEventListener("click", callbacks.onTogglePause);
     document.getElementById("btnPauseRestart").addEventListener("click", callbacks.onRestart);
     document.getElementById("btnPauseMenu").addEventListener("click", callbacks.onMenu);
@@ -199,5 +203,18 @@ FS.UI = (() => {
     showOverlay("finish");
   }
 
-  return { init, showMenuView, syncLevelCards, showOverlay, showSummary, updateBestLabel, showBanner, updateBanner, updateHUD };
+  function updateTutorial(state) {
+    if (!els.tutorialBox) return;
+    const tut = state.tutorial;
+    const show = Boolean(tut && tut.active && !tut.completed);
+    els.tutorialBox.classList.toggle("hidden", !show);
+    if (!show) return;
+    const stepData = FS.Tutorial.STEPS[tut.step];
+    if (stepData) {
+      els.tutTitle.textContent = stepData.title;
+      els.tutText.textContent = stepData.text;
+    }
+  }
+
+  return { init, showMenuView, syncLevelCards, showOverlay, showSummary, updateBestLabel, showBanner, updateBanner, updateHUD, updateTutorial };
 })();

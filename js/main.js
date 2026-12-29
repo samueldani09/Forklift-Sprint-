@@ -10,6 +10,7 @@ window.FS = window.FS || {};
     state.player = FS.Physics.createPlayerRacer(state.track);
     FS.Cargo.initForTrack(state);
     FS.Scoring.reset(state);
+    FS.Tutorial.reset(state);
 
     state.raceTime = 0;
     state.countdownTimer = state.track.def.timeLimit || FS.CONSTANTS.LEVEL_TIME_LIMIT;
@@ -67,6 +68,7 @@ window.FS = window.FS || {};
 
     FS.Physics.step(state, dt);
     FS.Cargo.update(state, dt);
+    FS.Tutorial.update(state, dt);
     FS.Renderer.updateCamera(state, dt);
     FS.UI.updateBanner(state, dt);
 
@@ -117,6 +119,7 @@ window.FS = window.FS || {};
       onStart: startGame,
       onTogglePause: togglePause,
       onRestart: startGame,
+      onReplayTutorial: () => FS.Tutorial.replay(state),
       onMenu: goToMenu,
       onSelectTrack: (idx) => {
         if (idx >= state.unlockedLevels) return;

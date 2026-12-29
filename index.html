@@ -26,9 +26,15 @@
 
     <div class="hud-tr">
       <div class="icon-row">
+        <button class="icon-btn" id="btnReplayTut" title="Replay Tutorial">?</button>
         <button class="icon-btn" id="btnRestart" title="Restart (R)">↻</button>
         <button class="icon-btn" id="btnPause" title="Pause (P / Esc)">⏸</button>
       </div>
+    </div>
+
+    <div class="hud-card tutorial-box hidden" id="tutorialBox">
+      <div class="tut-title" id="tutTitle">1/6 • Drive Forward</div>
+      <div class="tut-text" id="tutText">Hold W or ↑ to accelerate.</div>
     </div>
 
     <div class="hud-bl hud-card">
@@ -216,6 +222,7 @@
   <script src="js/cargo.js"></script>
   <script src="js/physics.js"></script>
   <script src="js/scoring.js"></script>
+  <script src="js/tutorial.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/main.js"></script>
