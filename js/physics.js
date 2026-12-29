@@ -1,7 +1,23 @@
-// js/physics.js — Forklift physics, rear-wheel steering, and solid AABB obstacle collisions.
+// js/physics.js — Arcade-friendly forklift physics, steering, braking, friction & solid collisions.
 window.FS = window.FS || {};
 
 FS.Physics = (() => {
+  const TUNING = {
+    maxForwardSpeed: 375,
+    maxReverseSpeed: 155,
+    acceleration: 440,
+    reverseAccel: 240,
+    brakingDecel: 660,
+    rollingFriction: 3.1,
+    carrySpeedMult: 0.94,
+    boostSpeedMult: 1.32,
+    baseSteerRate: 3.15,
+    highSpeedSteerDamp: 0.22,
+    steerResponse: 10.5,
+    lateralGrip: 8.6,
+    driftGrip: 3.0
+  };
+
   function createPlayerRacer(track) {
     const def = FS.RACER_DEFS[0];
     const sp = track.startPos;
@@ -51,43 +67,60 @@ FS.Physics = (() => {
     let fwd = player.vx * cos + player.vy * sin;
     let lat = -player.vx * sin + player.vy * cos;
 
-    const carryMult = player.carrying ? 0.96 : 1.0;
-    const boostMult = player.boostTimer > 0 ? 1.32 : 1.0;
-    const maxSpeed = 390 * carryMult * boostMult;
-    const accel = player.boostTimer > 0 ? 680 : 440;
+    // Speed limits (cargo adds slight weight; boost raises cap)
+    const carryMult = player.carrying ? TUNING.carrySpeedMult : 1.0;
+    const boostMult = player.boostTimer > 0 ? TUNING.boostSpeedMult : 1.0;
+    const maxSpeed = TUNING.maxForwardSpeed * carryMult * boostMult;
+    const accel = player.boostTimer > 0 ? TUNING.acceleration * 1.55 : TUNING.acceleration;
 
     player.steerInput = controls.steer;
-    player.braking = controls.throttle < 0 && fwd > 20;
-    player.reversing = controls.throttle < 0 && fwd <= 20;
+    player.braking = controls.throttle < 0 && fwd > 18;
+    player.reversing = controls.throttle < 0 && fwd <= 18;
 
+    // Acceleration, braking, reverse, and natural rolling friction
     if (controls.throttle > 0) {
-      fwd += controls.throttle * accel * dt;
+      if (fwd < -15) {
+        fwd += TUNING.brakingDecel * dt;
+      } else {
+        fwd += controls.throttle * accel * dt;
+      }
     } else if (controls.throttle < 0) {
-      fwd += fwd > 20 ? -580 * dt : controls.throttle * 230 * dt;
+      if (fwd > 18) {
+        fwd = Math.max(0, fwd - TUNING.brakingDecel * dt);
+      } else {
+        fwd += controls.throttle * TUNING.reverseAccel * dt;
+      }
     } else {
-      fwd *= Math.pow(0.25, dt);
+      // Smooth deceleration when coasting
+      fwd *= Math.exp(-TUNING.rollingFriction * dt);
+      if (Math.abs(fwd) < 2) fwd = 0;
     }
 
     if (player.boostTimer > 0) {
       fwd = Math.max(fwd, maxSpeed * 0.84);
     }
-    fwd = Math.max(-160, Math.min(maxSpeed, fwd));
+    fwd = Math.max(-TUNING.maxReverseSpeed, Math.min(maxSpeed, fwd));
 
-    // Rear-wheel steering
-    const speedNorm = Math.min(1, Math.abs(fwd) / 180);
+    // Speed-sensitive steering with smooth angular ramp (no instant direction snaps)
+    const speedRatio = Math.min(1, Math.abs(fwd) / TUNING.maxForwardSpeed);
+    const minPivotFactor = Math.abs(fwd) > 8 ? 0.48 : 0.12;
+    const speedSteerCurve = (minPivotFactor + speedRatio * 0.65) * (1 - speedRatio * TUNING.highSpeedSteerDamp);
     const reverseSign = fwd < -12 ? -1 : 1;
-    const steerRate = (controls.drift ? 3.6 : 3.0) * (0.38 + speedNorm * 0.7);
-    const targetAngVel = controls.steer * steerRate * reverseSign * (Math.abs(fwd) > 6 ? 1 : 0.2);
-    player.angVel += (targetAngVel - player.angVel) * Math.min(1, dt * 11);
+    const steerScale = controls.drift ? 1.15 : 1.0;
+    const targetAngVel = controls.steer * TUNING.baseSteerRate * speedSteerCurve * steerScale * reverseSign;
+
+    player.angVel += (targetAngVel - player.angVel) * Math.min(1, dt * TUNING.steerResponse);
     player.angle += player.angVel * dt;
 
-    const grip = controls.drift ? 2.8 : 8.4;
+    // Lateral tire grip (tight in normal driving, looser in drift)
+    const grip = controls.drift ? TUNING.driftGrip : TUNING.lateralGrip;
     lat *= Math.exp(-grip * dt);
 
-    if (controls.drift && Math.abs(lat) > 40 && Math.abs(fwd) > 140 && state.mode === "playing") {
+    if (controls.drift && Math.abs(lat) > 38 && Math.abs(fwd) > 130 && state.mode === "playing") {
       player.boost = Math.min(1, player.boost + dt * 0.22);
     }
 
+    // Reconstruct world velocity
     const nCos = Math.cos(player.angle);
     const nSin = Math.sin(player.angle);
     player.vx = nCos * fwd - nSin * lat;
@@ -121,7 +154,6 @@ FS.Physics = (() => {
           ny = dy / dist;
           overlap = r.r - dist;
         } else {
-          // Center inside AABB fallback: push out nearest edge
           const left = r.x - box.x;
           const right = box.x + box.w - r.x;
           const top = r.y - box.y;
