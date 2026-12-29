@@ -20,6 +20,7 @@ FS.Physics = (() => {
       boostTimer: 0,
       lap: 0,
       inFinishZone: false,
+      steerInput: 0,
       braking: false,
       reversing: false
     };
@@ -55,6 +56,7 @@ FS.Physics = (() => {
     const maxSpeed = 390 * carryMult * boostMult;
     const accel = player.boostTimer > 0 ? 680 : 440;
 
+    player.steerInput = controls.steer;
     player.braking = controls.throttle < 0 && fwd > 20;
     player.reversing = controls.throttle < 0 && fwd <= 20;
 

@@ -221,58 +221,121 @@ FS.Renderer = (() => {
   }
 
   function drawForklift(g, r, elapsedTime) {
+    const isDriving = r.speed >= 12 && !r.braking;
+    const isTurning = Math.abs(r.steerInput || 0) > 0.15;
+    const rearSteerAngle = (r.steerInput || 0) * 0.42;
+
     g.save();
     g.translate(r.x, r.y);
     g.rotate(r.angle);
 
-    g.fillStyle = PALETTE.navyDark;
-    g.fillRect(-17, -16, 11, 5);
-    g.fillRect(-17, 11, 11, 5);
-    g.fillRect(3, -17, 12, 6);
-    g.fillRect(3, 11, 12, 6);
+    // High-contrast floor halo so forklift stays clearly visible on concrete
+    g.fillStyle = "rgba(20, 32, 48, 0.22)";
+    g.beginPath();
+    g.ellipse(0, 0, 26, 20, 0, 0, Math.PI * 2);
+    g.fill();
 
+    // Driving state: 2D motion lines behind counterweight
+    if (isDriving) {
+      const len = Math.min(18, 6 + r.speed * 0.03);
+      g.strokeStyle = r.boostTimer > 0 ? PALETTE.green : PALETTE.white;
+      g.lineWidth = 2.5;
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(-25, -8); g.lineTo(-25 - len, -8);
+      g.moveTo(-27, 0);  g.lineTo(-27 - len * 1.2, 0);
+      g.moveTo(-25, 8);  g.lineTo(-25 - len, 8);
+      g.stroke();
+    }
+
+    // Rear steering wheels (pivot visually when turning)
+    for (const wy of [-14.5, 14.5]) {
+      g.save();
+      g.translate(-12, wy);
+      g.rotate(rearSteerAngle);
+      g.fillStyle = PALETTE.navyDark;
+      g.fillRect(-5.5, -2.5, 11, 5);
+      g.restore();
+    }
+
+    // Front drive wheels
+    g.fillStyle = PALETTE.navyDark;
+    g.fillRect(3, -17.5, 12, 6);
+    g.fillRect(3, 11.5, 12, 6);
+
+    // Steel forks (extend slightly when carrying cargo)
+    const forkReach = r.carrying ? 20 : 17;
     g.fillStyle = PALETTE.steel;
     g.strokeStyle = PALETTE.navyDark;
     g.lineWidth = 1.5;
-    g.fillRect(14, -10, 18, 4);
-    g.strokeRect(14, -10, 18, 4);
-    g.fillRect(14, 6, 18, 4);
-    g.strokeRect(14, 6, 18, 4);
+    g.fillRect(14, -10, forkReach, 4);
+    g.strokeRect(14, -10, forkReach, 4);
+    g.fillRect(14, 6, forkReach, 4);
+    g.strokeRect(14, 6, forkReach, 4);
 
+    // Mast crossbar
     g.fillStyle = PALETTE.navy;
-    g.fillRect(11, -13, 4, 26);
+    g.fillRect(11, -13, 4.5, 26);
 
+    // Main counterweight body
     g.fillStyle = PALETTE.yellow;
     g.strokeStyle = PALETTE.navyDark;
-    g.lineWidth = 2.2;
+    g.lineWidth = 2.5;
     g.fillRect(-20, -13, 32, 26);
     g.strokeRect(-20, -13, 32, 26);
 
+    // Rear orange bumper
     g.fillStyle = PALETTE.orange;
     g.fillRect(-19, -11, 5, 22);
 
+    // Cabin roll cage + roof frame
     g.fillStyle = PALETTE.navy;
     g.fillRect(-9, -10, 18, 20);
+    g.strokeStyle = PALETTE.steel;
+    g.lineWidth = 1.4;
+    g.strokeRect(-7, -8, 14, 16);
 
-    const blink = Math.floor(elapsedTime * 4) % 2 === 0;
-    g.fillStyle = blink ? PALETTE.orange : PALETTE.yellow;
+    // Beacon (slow in idle, fast when driving)
+    const blinkRate = isDriving ? 8 : 2;
+    const blinkOn = Math.floor(elapsedTime * blinkRate) % 2 === 0;
+    g.fillStyle = blinkOn ? PALETTE.orange : PALETTE.yellow;
     g.beginPath();
-    g.arc(-1, 0, 3.5, 0, Math.PI * 2);
+    g.arc(-1, 0, 3.6, 0, Math.PI * 2);
     g.fill();
 
-    if (r.braking) {
-      g.fillStyle = PALETTE.red;
-      g.fillRect(-22, -9, 3, 5);
-      g.fillRect(-22, 4, 3, 5);
-    } else if (r.reversing) {
-      g.fillStyle = PALETTE.white;
-      g.fillRect(-22, -8, 3, 4);
-      g.fillRect(-22, 4, 3, 4);
+    // Turning state: amber corner indicator
+    if (isTurning) {
+      g.fillStyle = PALETTE.orange;
+      const sideY = r.steerInput < 0 ? -12 : 12;
+      g.beginPath();
+      g.arc(9, sideY, 3, 0, Math.PI * 2);
+      g.fill();
     }
 
-    if (r.carrying) {
-      drawCargoBox(g, 26, 0, 0, 22, PALETTE.green);
+    // Braking / Reversing state: rear tail lights
+    if (r.braking) {
+      g.fillStyle = PALETTE.red;
+      g.fillRect(-22.5, -10, 3.5, 6);
+      g.fillRect(-22.5, 4, 3.5, 6);
+    } else if (r.reversing) {
+      g.fillStyle = PALETTE.white;
+      g.fillRect(-22.5, -9, 3.5, 5);
+      g.fillRect(-22.5, 4, 3.5, 5);
     }
+
+    // Carrying state: cargo crate mounted on front forks
+    if (r.carrying) {
+      drawCargoBox(g, 27, 0, 0, 22, PALETTE.green);
+    }
+
+    // Front direction chevron
+    g.fillStyle = r.carrying ? PALETTE.green : PALETTE.navyDark;
+    g.beginPath();
+    g.moveTo(40, 0);
+    g.lineTo(34, -4);
+    g.lineTo(34, 4);
+    g.closePath();
+    g.fill();
 
     g.restore();
   }
