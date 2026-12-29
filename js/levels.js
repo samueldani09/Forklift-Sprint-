@@ -38,34 +38,38 @@ FS.Levels = (() => {
     {
       name: "Rack Alley",
       theme: "aisles",
+      timeLimit: 120,
       startPos: { x: 150, y: 585, angle: 0 },
       finishArea: { x: 110, y: 525, w: 84, h: 120 },
+      // Narrower aisles and extra obstacles requiring route & cargo-order planning
       racks: [
-        { x: 250, y: 165, w: 190, h: 85, label: "RACK 1" },
-        { x: 580, y: 165, w: 190, h: 85, label: "RACK 2" },
-        { x: 910, y: 165, w: 180, h: 85, label: "RACK 3" },
-        { x: 320, y: 395, w: 220, h: 90, label: "RACK 4" },
+        { x: 245, y: 170, w: 185, h: 85, label: "RACK 1" },
+        { x: 560, y: 170, w: 185, h: 85, label: "RACK 2" },
+        { x: 885, y: 170, w: 185, h: 85, label: "RACK 3" },
+        { x: 310, y: 395, w: 220, h: 90, label: "RACK 4" },
         { x: 740, y: 395, w: 220, h: 90, label: "RACK 5" }
       ],
       barriers: [
-        { x: 565, y: 560, w: 110, h: 24 },
-        { x: 1060, y: 360, w: 24, h: 120 }
+        { x: 575, y: 545, w: 120, h: 24 },
+        { x: 1055, y: 330, w: 24, h: 125 },
+        { x: 195, y: 330, w: 24, h: 115 }
       ],
       loadingBays: [
         { x: 70, y: 90, w: 120, h: 70, label: "BAY 01" },
         { x: 1090, y: 565, w: 120, h: 70, label: "BAY 02" }
       ],
       cargoZones: [
-        { x: 480, y: 100, angle: 0 },
-        { x: 830, y: 100, angle: 0 },
-        { x: 1150, y: 320, angle: Math.PI / 2 },
-        { x: 640, y: 315, angle: 0 },
-        { x: 420, y: 605, angle: Math.PI }
+        { x: 485, y: 100, angle: 0 },
+        { x: 815, y: 100, angle: 0 },
+        { x: 1155, y: 300, angle: Math.PI / 2 },
+        { x: 635, y: 320, angle: 0 },
+        { x: 410, y: 605, angle: Math.PI }
       ],
       checkpoints: [
         { x: 640, y: 95, w: 94, h: 95, angle: 0, label: "CP 1" },
-        { x: 640, y: 320, w: 94, h: 90, angle: 0, label: "CP 2" },
-        { x: 860, y: 605, w: 94, h: 105, angle: Math.PI, label: "CP 3" }
+        { x: 635, y: 320, w: 94, h: 90, angle: 0, label: "CP 2" },
+        { x: 890, y: 605, w: 94, h: 105, angle: Math.PI, label: "CP 3" },
+        { x: 1155, y: 470, w: 104, h: 88, angle: Math.PI / 2, label: "CP 4" }
       ]
     }
   ];
