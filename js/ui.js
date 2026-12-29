@@ -9,6 +9,9 @@ FS.UI = (() => {
     els.titleOverlay = document.getElementById("titleOverlay");
     els.pauseOverlay = document.getElementById("pauseOverlay");
     els.finishOverlay = document.getElementById("finishOverlay");
+    els.finishBadge = document.getElementById("finishBadge");
+    els.finishTitle = document.getElementById("finishTitle");
+    els.finishSub = document.getElementById("finishSub");
     els.sumScore = document.getElementById("sumScore");
     els.sumAccuracy = document.getElementById("sumAccuracy");
     els.sumRunTime = document.getElementById("sumRunTime");
@@ -208,12 +211,28 @@ FS.UI = (() => {
   }
 
   function showSummary(state, timeBonus) {
-    state.mode = "paused";
+    state.mode = "victory";
     const accuracy = Math.round((state.cargo.deliveries / Math.max(1, state.cargo.attempts)) * 100);
+    if (els.finishBadge) els.finishBadge.textContent = "Shift Complete";
+    if (els.finishTitle) els.finishTitle.innerHTML = 'LEVEL <span>COMPLETE!</span>';
+    if (els.finishSub) els.finishSub.textContent = "All warehouse checkpoints delivered.";
     if (els.sumScore) els.sumScore.textContent = String(state.scoring.score);
     if (els.sumAccuracy) els.sumAccuracy.textContent = `${accuracy}%`;
     if (els.sumRunTime) els.sumRunTime.textContent = FS.Scoring.formatTime(state.raceTime);
     if (els.sumTimeBonus) els.sumTimeBonus.textContent = `+${timeBonus}`;
+    showOverlay("finish");
+  }
+
+  function showDefeat(state, reason) {
+    state.mode = "defeat";
+    const accuracy = Math.round((state.cargo.deliveries / Math.max(1, state.cargo.attempts)) * 100);
+    if (els.finishBadge) els.finishBadge.textContent = "Shift Failed";
+    if (els.finishTitle) els.finishTitle.innerHTML = 'RUN <span>FAILED</span>';
+    if (els.finishSub) els.finishSub.textContent = reason;
+    if (els.sumScore) els.sumScore.textContent = String(state.scoring.score);
+    if (els.sumAccuracy) els.sumAccuracy.textContent = `${accuracy}%`;
+    if (els.sumRunTime) els.sumRunTime.textContent = FS.Scoring.formatTime(state.raceTime);
+    if (els.sumTimeBonus) els.sumTimeBonus.textContent = "+0";
     showOverlay("finish");
   }
 
@@ -230,5 +249,5 @@ FS.UI = (() => {
     }
   }
 
-  return { init, showMenuView, syncLevelCards, showOverlay, showSummary, updateBestLabel, showBanner, updateBanner, updateHUD, updateTutorial };
+  return { init, showMenuView, syncLevelCards, showOverlay, showSummary, showDefeat, updateBestLabel, showBanner, updateBanner, updateHUD, updateTutorial };
 })();

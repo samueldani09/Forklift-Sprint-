@@ -59,10 +59,19 @@ window.FS = window.FS || {};
         state.countdownTimer = Math.max(0, state.countdownTimer - dt);
         if (state.countdownTimer === 0 && !state.timeUpShown) {
           state.timeUpShown = true;
-          FS.UI.showBanner(state, "OVERTIME! (-5 PTS / 2S)", "#E84855", 2.0);
+          FS.UI.showDefeat(state, "Time expired before all cargo was delivered.");
+          return;
         }
-      } else {
-        FS.Scoring.tickDelayPenalty(state, dt);
+      }
+
+      // Check unrecoverable resource shortage
+      if (
+        state.cargo.resourcesLeft <= 0 &&
+        !state.player.carrying &&
+        state.cargo.deliveries < state.cargo.checkpoints.length
+      ) {
+        FS.UI.showDefeat(state, "Out of handling units with no cargo on forks.");
+        return;
       }
     }
 
@@ -111,7 +120,9 @@ window.FS = window.FS || {};
     FS.Input.init({
       onTogglePause: togglePause,
       onRestart: () => {
-        if (state.mode === "playing" || state.mode === "paused") startGame();
+        if (state.mode === "playing" || state.mode === "paused" || state.mode === "victory" || state.mode === "defeat") {
+          startGame();
+        }
       }
     });
 
