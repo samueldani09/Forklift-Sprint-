@@ -27,6 +27,7 @@ FS.createInitialState = function createInitialState() {
     mode: "title", // "title" | "playing" | "paused"
     trackIdx: 0,
     diffKey: "medium",
+    unlockedLevels: 1,
 
     // Timing & loop bookkeeping
     elapsedTime: 0,

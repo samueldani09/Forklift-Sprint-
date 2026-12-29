@@ -1,4 +1,4 @@
-// js/ui.js — DOM HUD updates, overlays, and selector controls.
+// js/ui.js — DOM HUD updates, title screen views, and level selection.
 window.FS = window.FS || {};
 
 FS.UI = (() => {
@@ -8,6 +8,11 @@ FS.UI = (() => {
     els.hud = document.getElementById("hud");
     els.titleOverlay = document.getElementById("titleOverlay");
     els.pauseOverlay = document.getElementById("pauseOverlay");
+    els.menuMainView = document.getElementById("menuMainView");
+    els.menuLevelsView = document.getElementById("menuLevelsView");
+    els.menuControlsView = document.getElementById("menuControlsView");
+    els.levelList = document.getElementById("levelList");
+
     els.hudLap = document.getElementById("hudLap");
     els.hudTime = document.getElementById("hudTime");
     els.hudScore = document.getElementById("hudScore");
@@ -20,26 +25,67 @@ FS.UI = (() => {
     els.bestTimeLabel = document.getElementById("bestTimeLabel");
 
     document.getElementById("btnStart").addEventListener("click", callbacks.onStart);
+    document.getElementById("btnLevelsPlay").addEventListener("click", callbacks.onStart);
     document.getElementById("btnPause").addEventListener("click", callbacks.onTogglePause);
     document.getElementById("btnRestart").addEventListener("click", callbacks.onRestart);
     document.getElementById("btnResume").addEventListener("click", callbacks.onTogglePause);
     document.getElementById("btnPauseRestart").addEventListener("click", callbacks.onRestart);
     document.getElementById("btnPauseMenu").addEventListener("click", callbacks.onMenu);
 
-    document.querySelectorAll("#trackPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#trackPills .pill").forEach((b) => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        if (callbacks.onSelectTrack) callbacks.onSelectTrack(parseInt(btn.dataset.track, 10));
-      });
-    });
+    document.getElementById("btnOpenLevels").addEventListener("click", () => showMenuView("levels"));
+    document.getElementById("btnOpenControls").addEventListener("click", () => showMenuView("controls"));
+    document.getElementById("btnLevelsBack").addEventListener("click", () => showMenuView("main"));
+    document.getElementById("btnControlsBack").addEventListener("click", () => showMenuView("main"));
 
-    document.querySelectorAll("#diffPills .pill").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#diffPills .pill").forEach((b) => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        if (callbacks.onSelectDiff) callbacks.onSelectDiff(btn.dataset.diff);
+    if (els.levelList) {
+      els.levelList.querySelectorAll(".level-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          const idx = parseInt(card.dataset.track, 10);
+          if (card.classList.contains("locked")) return;
+          if (callbacks.onSelectTrack) callbacks.onSelectTrack(idx);
+          syncLevelCards({ trackIdx: idx, unlockedLevels: callbacks.getUnlockedLevels ? callbacks.getUnlockedLevels() : 1 });
+        });
       });
+    }
+  }
+
+  function showMenuView(view) {
+    const views = {
+      main: els.menuMainView,
+      levels: els.menuLevelsView,
+      controls: els.menuControlsView
+    };
+    Object.entries(views).forEach(([key, el]) => {
+      if (!el) return;
+      if (key === view) {
+        el.classList.remove("hidden-view");
+        el.classList.add("active-view");
+      } else {
+        el.classList.remove("active-view");
+        el.classList.add("hidden-view");
+      }
+    });
+  }
+
+  function syncLevelCards(state) {
+    if (!els.levelList) return;
+    els.levelList.querySelectorAll(".level-card").forEach((card) => {
+      const idx = parseInt(card.dataset.track, 10);
+      const unlocked = idx < state.unlockedLevels;
+      card.disabled = !unlocked;
+      card.classList.toggle("locked", !unlocked);
+      card.classList.toggle("selected", unlocked && idx === state.trackIdx);
+
+      const status = card.querySelector(".level-status");
+      if (status) {
+        status.textContent = unlocked ? "PLAY" : "LOCKED";
+        status.classList.toggle("status-open", unlocked);
+        status.classList.toggle("status-locked", !unlocked);
+      }
+      const desc = card.querySelector("small");
+      if (desc && idx === 1) {
+        desc.textContent = unlocked ? "Technical aisle slalom" : "Complete Level 1 to unlock";
+      }
     });
   }
 
@@ -58,6 +104,7 @@ FS.UI = (() => {
         el.classList.remove("active");
       }
     });
+    if (name === "title") showMenuView("main");
     if (els.hud) {
       els.hud.classList.toggle("hidden", name === "title");
     }
@@ -106,5 +153,5 @@ FS.UI = (() => {
     els.cargoBadge.classList.toggle("hidden", !p.carrying);
   }
 
-  return { init, showOverlay, updateBestLabel, showBanner, updateBanner, updateHUD };
+  return { init, showMenuView, syncLevelCards, showOverlay, updateBestLabel, showBanner, updateBanner, updateHUD };
 })();

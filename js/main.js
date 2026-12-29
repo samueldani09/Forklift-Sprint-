@@ -105,16 +105,20 @@ window.FS = window.FS || {};
       onRestart: startGame,
       onMenu: goToMenu,
       onSelectTrack: (idx) => {
+        if (idx >= state.unlockedLevels) return;
         state.trackIdx = idx;
         loadTrack();
       },
-      onSelectDiff: (diffKey) => {
-        state.diffKey = diffKey;
-        FS.UI.updateBestLabel(state);
-      }
+      getUnlockedLevels: () => state.unlockedLevels
     });
 
+    try {
+      const saved = parseInt(localStorage.getItem("forklift_sprint_unlocked") || "1", 10);
+      if (Number.isFinite(saved) && saved >= 1) state.unlockedLevels = saved;
+    } catch {}
+
     loadTrack();
+    FS.UI.syncLevelCards(state);
     FS.UI.showOverlay("title");
     requestAnimationFrame(loop);
   }

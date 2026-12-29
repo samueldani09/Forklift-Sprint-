@@ -51,43 +51,100 @@
     <div id="bannerText"></div>
   </div>
 
-  <!-- Title Overlay -->
+  <!-- Title Screen Overlay -->
   <div id="titleOverlay" class="overlay active backdrop-dim">
     <div class="panel">
       <div class="badge">Warehouse Sprint</div>
-      <h1 class="game-title">FORKLIFT <span>SPRINT</span></h1>
-      <p class="subtitle">
-        Modular HTML5 Canvas foundation: scoop golden cargo pallets and drive through green Drop Bays while keeping your speed up.
-      </p>
 
-      <div class="selector-group">
-        <div class="selector-label">
-          <span>Circuit</span>
+      <!-- Main Title View -->
+      <div id="menuMainView" class="menu-view active-view">
+        <div class="illustration-box" aria-hidden="true">
+          <svg viewBox="0 0 260 96" width="240" height="88" xmlns="http://www.w3.org/2000/svg">
+            <!-- Ground line -->
+            <line x1="12" y1="84" x2="248" y2="84" stroke="#F5B82E" stroke-width="4" stroke-dasharray="14 8"/>
+            <!-- Counterweight / Chassis -->
+            <rect x="34" y="42" width="76" height="30" rx="5" fill="#F5B82E" stroke="#142030" stroke-width="4"/>
+            <rect x="34" y="46" width="16" height="22" fill="#F27D24" stroke="#142030" stroke-width="2.5"/>
+            <!-- Overhead Safety Cab -->
+            <path d="M58 42 L66 16 L104 16 L108 42" fill="none" stroke="#1D2D44" stroke-width="5" stroke-linejoin="round"/>
+            <rect x="64" y="14" width="42" height="5" fill="#1D2D44"/>
+            <!-- Beacon -->
+            <rect x="78" y="6" width="10" height="8" rx="3" fill="#F27D24" stroke="#142030" stroke-width="2"/>
+            <!-- Mast -->
+            <rect x="114" y="14" width="9" height="60" fill="#1D2D44" stroke="#142030" stroke-width="2.5"/>
+            <!-- Steel Forks -->
+            <rect x="123" y="66" width="54" height="6" fill="#AEB8C2" stroke="#142030" stroke-width="2.5"/>
+            <!-- Cargo Crate on Forks -->
+            <rect x="132" y="34" width="38" height="32" fill="#D98E38" stroke="#142030" stroke-width="3.5"/>
+            <rect x="147" y="36" width="8" height="28" fill="#22B573"/>
+            <!-- Wheels -->
+            <circle cx="54" cy="74" r="11" fill="#1D2D44" stroke="#142030" stroke-width="3"/>
+            <circle cx="54" cy="74" r="4" fill="#AEB8C2"/>
+            <circle cx="102" cy="72" r="13" fill="#1D2D44" stroke="#142030" stroke-width="3"/>
+            <circle cx="102" cy="72" r="5" fill="#AEB8C2"/>
+            <!-- Speed lines -->
+            <line x1="184" y1="44" x2="218" y2="44" stroke="#22B573" stroke-width="4" stroke-linecap="round"/>
+            <line x1="190" y1="56" x2="232" y2="56" stroke="#F5B82E" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <h1 class="game-title">FORKLIFT <span>SPRINT</span></h1>
+        <p class="subtitle">Move cargo checkpoints while maintaining speed across the warehouse.</p>
+
+        <div class="nav-stack">
+          <button class="btn-primary" id="btnStart">Play</button>
+          <div class="btn-row">
+            <button class="btn-secondary" id="btnOpenLevels">Level Selection</button>
+            <button class="btn-secondary" id="btnOpenControls">Controls</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection View -->
+      <div id="menuLevelsView" class="menu-view hidden-view">
+        <h2 class="view-heading">Level <span>Selection</span></h2>
+        <p class="subtitle" style="margin-bottom:12px;">Complete Level 1 to unlock Level 2.</p>
+
+        <div class="level-list" id="levelList">
+          <button class="level-card selected" data-track="0">
+            <div class="level-meta">
+              <strong>Level 1: Logistics Loop</strong>
+              <small>Balanced warehouse circuit</small>
+            </div>
+            <span class="level-status status-open">PLAY</span>
+          </button>
+
+          <button class="level-card locked" data-track="1" disabled>
+            <div class="level-meta">
+              <strong>Level 2: Rack Alley</strong>
+              <small>Complete Level 1 to unlock</small>
+            </div>
+            <span class="level-status status-locked">LOCKED</span>
+          </button>
+        </div>
+
+        <div class="best-line">
           <span class="best-time" id="bestTimeLabel">BEST LAP: --:--.-</span>
         </div>
-        <div class="pill-row" id="trackPills">
-          <button class="pill selected" data-track="0">Logistics Loop<small>Balanced</small></button>
-          <button class="pill" data-track="1">Rack Alley<small>Technical</small></button>
-          <button class="pill" data-track="2">Yard Dash<small>High-Speed</small></button>
+
+        <div class="btn-row">
+          <button class="btn-secondary" id="btnLevelsBack">Back</button>
+          <button class="btn-primary" id="btnLevelsPlay" style="margin-top:0; font-size:14px; padding:11px;">Play Selected</button>
         </div>
       </div>
 
-      <div class="selector-group">
-        <div class="selector-label"><span>Difficulty</span></div>
-        <div class="pill-row" id="diffPills">
-          <button class="pill" data-diff="easy">Easy<small>Relaxed</small></button>
-          <button class="pill selected" data-diff="medium">Medium<small>Balanced</small></button>
-          <button class="pill" data-diff="hard">Hard<small>Pro Pace</small></button>
-        </div>
-      </div>
-
-      <button class="btn-primary" id="btnStart">Start Sprint</button>
-
-      <div class="controls-strip">
-        <span><span class="kbd">WASD</span>Drive</span>
-        <span><span class="kbd">SHIFT</span>Drift</span>
-        <span><span class="kbd">SPACE</span>Boost</span>
-        <span><span class="kbd">R</span>Restart</span>
+      <!-- Controls View -->
+      <div id="menuControlsView" class="menu-view hidden-view">
+        <h2 class="view-heading"><span>Controls</span></h2>
+        <ul class="controls-list">
+          <li><span><span class="kbd">W</span> / <span class="kbd">↑</span></span><span>Accelerate</span></li>
+          <li><span><span class="kbd">S</span> / <span class="kbd">↓</span></span><span>Brake / Reverse</span></li>
+          <li><span><span class="kbd">A</span> <span class="kbd">D</span> / <span class="kbd">←</span> <span class="kbd">→</span></span><span>Rear-Wheel Steer</span></li>
+          <li><span><span class="kbd">SHIFT</span></span><span>Drift (charges Hydro-Boost)</span></li>
+          <li><span><span class="kbd">SPACE</span></span><span>Hydro-Boost</span></li>
+          <li><span><span class="kbd">P</span> / <span class="kbd">ESC</span></span><span>Pause · <span class="kbd">R</span> Restart</span></li>
+        </ul>
+        <button class="btn-secondary" id="btnControlsBack" style="width:100%; margin-top:14px;">Back</button>
       </div>
     </div>
   </div>

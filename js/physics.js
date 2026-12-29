@@ -140,7 +140,14 @@ FS.Physics = (() => {
       r.lap += 1;
       r.sectors.clear();
       FS.Scoring.recordLap(state);
-      FS.UI.showBanner(state, `LAP ${Math.min(FS.CONSTANTS.TOTAL_LAPS, r.lap + 1)}`, "#F5B82E", 1.2);
+      if (r.lap >= FS.CONSTANTS.TOTAL_LAPS && state.trackIdx === 0 && state.unlockedLevels < 2) {
+        state.unlockedLevels = 2;
+        try { localStorage.setItem("forklift_sprint_unlocked", "2"); } catch {}
+        FS.UI.syncLevelCards(state);
+        FS.UI.showBanner(state, "LEVEL 2 UNLOCKED!", "#2DF29B", 2.0);
+      } else {
+        FS.UI.showBanner(state, `LAP ${Math.min(FS.CONSTANTS.TOTAL_LAPS, r.lap + 1)}`, "#F5B82E", 1.2);
+      }
     }
     r._prevS = curS;
   }
