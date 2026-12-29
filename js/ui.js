@@ -111,6 +111,10 @@ FS.UI = (() => {
     if (els.hud) {
       els.hud.classList.toggle("hidden", name === "title");
     }
+    const tc = document.getElementById("touchControls");
+    if (tc) {
+      tc.classList.toggle("visible", !name);
+    }
   }
 
   function updateBestLabel(state) {

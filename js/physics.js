@@ -32,6 +32,7 @@ FS.Physics = (() => {
       r: 16,
       speed: 0,
       carrying: false,
+      forksRaised: false,
       boost: 0.35,
       boostTimer: 0,
       lap: 0,
@@ -56,6 +57,25 @@ FS.Physics = (() => {
       player.boostTimer = 0.85 + player.boost * 0.45;
       player.boost = 0;
       FS.UI.showBanner(state, "HYDRO-BOOST!", "#2DF29B", 0.9);
+    }
+
+    if (state.mode === "playing" && FS.Input.consumeForkToggle()) {
+      player.forksRaised = !player.forksRaised;
+      FS.UI.showBanner(
+        state,
+        player.forksRaised ? "FORKS RAISED" : "FORKS LOWERED",
+        "#F5B82E",
+        0.75
+      );
+    }
+
+    if (state.mode === "playing" && FS.Input.consumeInteract()) {
+      if (player.carrying) {
+        player.carrying = false;
+        FS.UI.showBanner(state, "CARGO RELEASED", "#F27D24", 0.85);
+      } else {
+        FS.UI.showBanner(state, "DRIVE OVER PALLET TO LOAD", "#AEB8C2", 0.85);
+      }
     }
 
     if (player.boostTimer > 0) {

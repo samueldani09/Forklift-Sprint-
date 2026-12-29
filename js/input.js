@@ -1,4 +1,4 @@
-// js/input.js — Keyboard input handling with edge-triggered action flags.
+// js/input.js — Keyboard & mobile touch controls with browser-action prevention.
 window.FS = window.FS || {};
 
 FS.Input = (() => {
@@ -12,7 +12,8 @@ FS.Input = (() => {
   };
 
   let actionPressed = false;
-  let hornPressed = false;
+  let interactPressed = false;
+  let forkTogglePressed = false;
 
   const KEY_MAP = {
     KeyW: "up",
@@ -28,21 +29,36 @@ FS.Input = (() => {
     Space: "action"
   };
 
+  const PREVENT_CODES = new Set([
+    ...Object.keys(KEY_MAP),
+    "KeyE",
+    "KeyF",
+    "KeyQ",
+    "KeyP",
+    "KeyR",
+    "Escape"
+  ]);
+
   function init(callbacks = {}) {
     window.addEventListener("keydown", (e) => {
+      if (PREVENT_CODES.has(e.code)) {
+        e.preventDefault();
+      }
+
       const mapped = KEY_MAP[e.code];
       if (mapped) {
-        e.preventDefault();
         if (mapped === "action" && !keys.action) actionPressed = true;
         keys[mapped] = true;
         return;
       }
 
-      if (e.code === "KeyH") {
-        hornPressed = true;
-      } else if (e.code === "KeyP" || e.code === "Escape") {
+      if (e.code === "KeyE" && !e.repeat) {
+        interactPressed = true;
+      } else if ((e.code === "KeyF" || e.code === "KeyQ") && !e.repeat) {
+        forkTogglePressed = true;
+      } else if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) {
         if (callbacks.onTogglePause) callbacks.onTogglePause();
-      } else if (e.code === "KeyR") {
+      } else if (e.code === "KeyR" && !e.repeat) {
         if (callbacks.onRestart) callbacks.onRestart();
       }
     });
@@ -53,6 +69,36 @@ FS.Input = (() => {
     });
 
     window.addEventListener("blur", clearAll);
+
+    // Bind on-screen touch buttons
+    document.querySelectorAll(".t-btn").forEach((btn) => {
+      const k = btn.dataset.key;
+      const on = (ev) => {
+        ev.preventDefault();
+        btn.classList.add("pressed");
+        if (k === "action") {
+          actionPressed = true;
+          keys.action = true;
+        } else if (k === "interact") {
+          interactPressed = true;
+        } else if (k === "fork") {
+          forkTogglePressed = true;
+        } else if (k in keys) {
+          keys[k] = true;
+        }
+      };
+      const off = (ev) => {
+        ev.preventDefault();
+        btn.classList.remove("pressed");
+        if (k in keys) keys[k] = false;
+      };
+      btn.addEventListener("touchstart", on, { passive: false });
+      btn.addEventListener("touchend", off, { passive: false });
+      btn.addEventListener("touchcancel", off, { passive: false });
+      btn.addEventListener("mousedown", on);
+      btn.addEventListener("mouseup", off);
+      btn.addEventListener("mouseleave", off);
+    });
   }
 
   function clearAll() {
@@ -63,7 +109,8 @@ FS.Input = (() => {
     keys.drift = false;
     keys.action = false;
     actionPressed = false;
-    hornPressed = false;
+    interactPressed = false;
+    forkTogglePressed = false;
   }
 
   function getControls() {
@@ -80,11 +127,24 @@ FS.Input = (() => {
     return fired;
   }
 
-  function consumeHorn() {
-    const fired = hornPressed;
-    hornPressed = false;
+  function consumeInteract() {
+    const fired = interactPressed;
+    interactPressed = false;
     return fired;
   }
 
-  return { init, clearAll, getControls, consumeAction, consumeHorn };
+  function consumeForkToggle() {
+    const fired = forkTogglePressed;
+    forkTogglePressed = false;
+    return fired;
+  }
+
+  return {
+    init,
+    clearAll,
+    getControls,
+    consumeAction,
+    consumeInteract,
+    consumeForkToggle
+  };
 })();

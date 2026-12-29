@@ -35,6 +35,8 @@
       <span><span class="kbd">WASD</span>Drive</span>
       <span><span class="kbd">SHIFT</span>Drift</span>
       <span><span class="kbd">SPACE</span>Boost</span>
+      <span><span class="kbd">F</span>Forks</span>
+      <span><span class="kbd">E</span>Cargo</span>
       <span><span class="kbd">P</span>Pause</span>
     </div>
 
@@ -147,8 +149,10 @@
           <li><span><span class="kbd">W</span> / <span class="kbd">↑</span></span><span>Accelerate</span></li>
           <li><span><span class="kbd">S</span> / <span class="kbd">↓</span></span><span>Brake / Reverse</span></li>
           <li><span><span class="kbd">A</span> <span class="kbd">D</span> / <span class="kbd">←</span> <span class="kbd">→</span></span><span>Rear-Wheel Steer</span></li>
-          <li><span><span class="kbd">SHIFT</span></span><span>Drift (charges Hydro-Boost)</span></li>
+          <li><span><span class="kbd">SHIFT</span></span><span>Drift (charges Boost)</span></li>
           <li><span><span class="kbd">SPACE</span></span><span>Hydro-Boost</span></li>
+          <li><span><span class="kbd">F</span> / <span class="kbd">Q</span></span><span>Lift / Lower Forks</span></li>
+          <li><span><span class="kbd">E</span></span><span>Interact / Release Cargo</span></li>
           <li><span><span class="kbd">P</span> / <span class="kbd">ESC</span></span><span>Pause · <span class="kbd">R</span> Restart</span></li>
         </ul>
         <button class="btn-secondary" id="btnControlsBack" style="width:100%; margin-top:14px;">Back</button>
@@ -166,6 +170,21 @@
         <button class="btn-secondary" id="btnPauseRestart">Restart</button>
         <button class="btn-secondary" id="btnPauseMenu">Menu</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Touch Controls (Mobile / Coarse Pointer) -->
+  <div id="touchControls">
+    <div class="touch-group-left">
+      <button class="t-btn" data-key="left" aria-label="Steer Left">◀</button>
+      <button class="t-btn" data-key="right" aria-label="Steer Right">▶</button>
+    </div>
+    <div class="touch-group-right">
+      <button class="t-btn accent" data-key="fork">FORK</button>
+      <button class="t-btn accent" data-key="interact">CARGO</button>
+      <button class="t-btn accent" data-key="action">BOOST</button>
+      <button class="t-btn" data-key="down" aria-label="Brake or Reverse">▼</button>
+      <button class="t-btn" data-key="up" aria-label="Accelerate">▲</button>
     </div>
   </div>
 

@@ -263,15 +263,16 @@ FS.Renderer = (() => {
     g.fillRect(3, -17.5, 12, 6);
     g.fillRect(3, 11.5, 12, 6);
 
-    // Steel forks (extend slightly when carrying cargo)
-    const forkReach = r.carrying ? 20 : 17;
+    // Steel forks (extend slightly when carrying cargo or raised)
+    const forkReach = r.carrying || r.forksRaised ? 21 : 17;
+    const forkOffset = r.forksRaised ? 2 : 0;
     g.fillStyle = PALETTE.steel;
     g.strokeStyle = PALETTE.navyDark;
     g.lineWidth = 1.5;
-    g.fillRect(14, -10, forkReach, 4);
-    g.strokeRect(14, -10, forkReach, 4);
-    g.fillRect(14, 6, forkReach, 4);
-    g.strokeRect(14, 6, forkReach, 4);
+    g.fillRect(14 + forkOffset, -10, forkReach, 4);
+    g.strokeRect(14 + forkOffset, -10, forkReach, 4);
+    g.fillRect(14 + forkOffset, 6, forkReach, 4);
+    g.strokeRect(14 + forkOffset, 6, forkReach, 4);
 
     // Mast crossbar
     g.fillStyle = PALETTE.navy;

@@ -728,3 +728,63 @@ body {
     font-size: 22px;
   }
 }
+
+/* Commit 08 — Mobile touch controls */
+#touchControls {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 720px) {
+  #touchControls.visible {
+    display: block;
+  }
+}
+
+.touch-group-left {
+  position: fixed;
+  left: 12px;
+  bottom: 14px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.touch-group-right {
+  position: fixed;
+  right: 12px;
+  bottom: 84px;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.t-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.26);
+  background: rgba(20, 27, 33, 0.78);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.t-btn.accent {
+  width: 58px;
+  font-size: 10px;
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.t-btn:active,
+.t-btn.pressed {
+  background: var(--yellow);
+  color: #142030;
+}
