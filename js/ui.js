@@ -10,16 +10,17 @@ FS.UI = (() => {
     els.pauseOverlay = document.getElementById("pauseOverlay");
     els.finishOverlay = document.getElementById("finishOverlay");
     els.sumScore = document.getElementById("sumScore");
+    els.sumAccuracy = document.getElementById("sumAccuracy");
+    els.sumRunTime = document.getElementById("sumRunTime");
     els.sumTimeBonus = document.getElementById("sumTimeBonus");
-    els.sumSpeedDrops = document.getElementById("sumSpeedDrops");
-    els.sumPenalties = document.getElementById("sumPenalties");
+    els.hudPickups = document.getElementById("hudPickups");
+    els.hudObjectives = document.getElementById("hudObjectives");
     els.menuMainView = document.getElementById("menuMainView");
     els.menuLevelsView = document.getElementById("menuLevelsView");
     els.menuControlsView = document.getElementById("menuControlsView");
     els.levelList = document.getElementById("levelList");
 
     els.hudLevel = document.getElementById("hudLevel");
-    els.hudLap = document.getElementById("hudLap");
     els.hudTime = document.getElementById("hudTime");
     els.hudScore = document.getElementById("hudScore");
     els.hudCheckpoints = document.getElementById("hudCheckpoints");
@@ -161,7 +162,7 @@ FS.UI = (() => {
     if (!p) return;
 
     if (els.hudLevel) els.hudLevel.textContent = String(state.trackIdx + 1);
-    els.hudLap.textContent = `${Math.min(FS.CONSTANTS.TOTAL_LAPS, p.lap + 1)} / ${FS.CONSTANTS.TOTAL_LAPS}`;
+    if (els.hudLap) els.hudLap.textContent = `${Math.min(FS.CONSTANTS.TOTAL_LAPS, p.lap + 1)} / ${FS.CONSTANTS.TOTAL_LAPS}`;
 
     // Countdown timer formatted MM:SS
     const rem = Math.max(0, Math.ceil(state.countdownTimer));
@@ -175,6 +176,13 @@ FS.UI = (() => {
     els.hudScore.textContent = String(state.scoring.score);
     const totalCp = state.cargo.checkpoints.length || 1;
     if (els.hudCheckpoints) els.hudCheckpoints.textContent = `${state.cargo.deliveries} / ${totalCp}`;
+    if (els.hudPickups) els.hudPickups.textContent = String(state.cargo.pickupCount || 0);
+
+    if (els.hudObjectives) {
+      els.hudObjectives.innerHTML = state.cargo.checkpoints
+        .map((cp) => `<span class="obj-tag ${cp.completed ? "done" : ""}">${cp.completed ? "✓ " : ""}${cp.label} [${cp.requiredLabel}]</span>`)
+        .join("");
+    }
 
     const activePallets = state.cargo.pickups.filter((item) => item.active).length;
     if (els.hudResources) els.hudResources.textContent = String(activePallets);
@@ -196,10 +204,11 @@ FS.UI = (() => {
 
   function showSummary(state, timeBonus) {
     state.mode = "paused";
+    const accuracy = Math.round((state.cargo.deliveries / Math.max(1, state.cargo.attempts)) * 100);
     if (els.sumScore) els.sumScore.textContent = String(state.scoring.score);
+    if (els.sumAccuracy) els.sumAccuracy.textContent = `${accuracy}%`;
+    if (els.sumRunTime) els.sumRunTime.textContent = FS.Scoring.formatTime(state.raceTime);
     if (els.sumTimeBonus) els.sumTimeBonus.textContent = `+${timeBonus}`;
-    if (els.sumSpeedDrops) els.sumSpeedDrops.textContent = String(state.scoring.speedBonuses);
-    if (els.sumPenalties) els.sumPenalties.textContent = `-${state.scoring.penalties}`;
     showOverlay("finish");
   }
 

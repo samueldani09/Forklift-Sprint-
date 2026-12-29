@@ -851,3 +851,28 @@ body {
     padding: 6px 12px;
   }
 }
+
+/* Commit 15 — HUD Objectives Chips */
+.hud-objectives {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+}
+
+.obj-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(248, 244, 236, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.obj-tag.done {
+  background: rgba(34, 181, 115, 0.24);
+  border-color: var(--green);
+  color: #7cf5b8;
+}

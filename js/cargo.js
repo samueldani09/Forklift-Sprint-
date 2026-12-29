@@ -45,7 +45,9 @@ FS.Cargo = (() => {
     state.cargo = {
       pickups,
       checkpoints,
+      pickupCount: 0,
       deliveries: 0,
+      attempts: 0,
       streak: 0,
       wrongFeedbackCooldown: 0
     };
@@ -125,6 +127,7 @@ FS.Cargo = (() => {
           player.carriedCargo = p;
           player.carrying = true;
           player.forksRaised = true;
+          cargo.pickupCount += 1;
           FS.Scoring.addPickup(state);
           FS.UI.showBanner(state, `LOADED [${p.label}] — DELIVER TO [${p.label}] BAY`, "#F5B82E", 1.3);
           break;
@@ -144,6 +147,7 @@ FS.Cargo = (() => {
       if (player.carriedCargo.label !== cp.requiredLabel) {
         if (cargo.wrongFeedbackCooldown <= 0) {
           cargo.wrongFeedbackCooldown = 1.4;
+          cargo.attempts += 1;
           FS.Scoring.addWrongDeliveryPenalty(state);
           FS.UI.showBanner(
             state,
@@ -167,6 +171,7 @@ FS.Cargo = (() => {
       player.boost = 1.0;
       player.boostTimer = fastDelivery && cleanRun ? 1.7 : 1.05;
       cargo.deliveries += 1;
+      cargo.attempts += 1;
       cargo.streak = fastDelivery && cleanRun ? cargo.streak + 1 : 0;
 
       FS.Scoring.addDelivery(state, fastDelivery, cleanRun);
