@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Forklift Sprint</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-tl">
+      <div class="hud-card stat-box">
+        <div class="stat-line"><span>LAP</span><span class="stat-val" id="hudLap">1 / 3</span></div>
+        <div class="stat-line"><span>TIME</span><span class="stat-val" id="hudTime">00:00.0</span></div>
+        <div class="stat-line"><span>SCORE</span><span class="stat-val" id="hudScore">0</span></div>
+        <div class="stat-line"><span>DROPS</span><span class="stat-val" id="hudDrops">0</span></div>
+      </div>
+    </div>
+
+    <div class="hud-tr">
+      <div class="icon-row">
+        <button class="icon-btn" id="btnRestart" title="Restart (R)">↻</button>
+        <button class="icon-btn" id="btnPause" title="Pause (P / Esc)">⏸</button>
+      </div>
+    </div>
+
+    <div class="hud-bl hud-card">
+      <span><span class="kbd">WASD</span>/<span class="kbd">↑↓←→</span> Drive</span>
+      <span><span class="kbd">SHIFT</span> Drift</span>
+      <span><span class="kbd">SPACE</span> Boost</span>
+      <span><span class="kbd">P</span> Pause</span>
+    </div>
+
+    <div class="hud-br">
+      <div class="hud-card cargo-badge hidden" id="cargoBadge">Cargo Loaded • Hit Drop Bay</div>
+      <div class="hud-card speed-box">
+        <div class="speed-top">
+          <span class="speed-num" id="hudSpeed">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div class="boost-wrap">
+          <div class="boost-label"><span>Hydro-Boost</span><span id="hudBoostPct">35%</span></div>
+          <div class="boost-track"><div class="boost-fill" id="hudBoostBar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bannerText"></div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="titleOverlay" class="overlay active backdrop-dim">
+    <div class="panel">
+      <div class="badge">Warehouse Sprint</div>
+      <h1 class="game-title">FORKLIFT <span>SPRINT</span></h1>
+      <p class="subtitle">
+        Modular HTML5 Canvas foundation: scoop golden cargo pallets and drive through green Drop Bays while keeping your speed up.
+      </p>
+
+      <div class="selector-group">
+        <div class="selector-label">
+          <span>Circuit</span>
+          <span class="best-time" id="bestTimeLabel">BEST LAP: --:--.-</span>
+        </div>
+        <div class="pill-row" id="trackPills">
+          <button class="pill selected" data-track="0">Logistics Loop<small>Balanced</small></button>
+          <button class="pill" data-track="1">Rack Alley<small>Technical</small></button>
+          <button class="pill" data-track="2">Yard Dash<small>High-Speed</small></button>
+        </div>
+      </div>
+
+      <div class="selector-group">
+        <div class="selector-label"><span>Difficulty</span></div>
+        <div class="pill-row" id="diffPills">
+          <button class="pill" data-diff="easy">Easy<small>Relaxed</small></button>
+          <button class="pill selected" data-diff="medium">Medium<small>Balanced</small></button>
+          <button class="pill" data-diff="hard">Hard<small>Pro Pace</small></button>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btnStart">Start Sprint</button>
+
+      <div class="controls-strip">
+        <span><span class="kbd">WASD</span>Drive</span>
+        <span><span class="kbd">SHIFT</span>Drift</span>
+        <span><span class="kbd">SPACE</span>Boost</span>
+        <span><span class="kbd">R</span>Restart</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pauseOverlay" class="overlay hidden backdrop-dim">
+    <div class="panel panel-compact">
+      <div class="badge">Shift Break</div>
+      <h1 class="game-title" style="font-size: 34px; margin-bottom: 16px;">PAUSED</h1>
+      <button class="btn-primary" id="btnResume">Resume</button>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btnPauseRestart">Restart</button>
+        <button class="btn-secondary" id="btnPauseMenu">Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered vanilla JS modules (works directly via file:// with no server required) -->
+  <script src="js/state.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/cargo.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

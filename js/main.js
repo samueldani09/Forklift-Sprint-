@@ -1,0 +1,125 @@
+// js/main.js — Application entry point and fixed-timestep animation loop.
+window.FS = window.FS || {};
+
+(() => {
+  const state = FS.createInitialState();
+
+  function loadTrack() {
+    state.track = FS.Levels.buildTrack(state.trackIdx);
+    FS.Renderer.bakeTrack(state.track);
+    state.player = FS.Physics.createPlayerRacer(state.track);
+    FS.Cargo.initForTrack(state);
+    FS.Scoring.reset(state);
+
+    state.raceTime = 0;
+    state.camera.x = state.player.x;
+    state.camera.y = state.player.y;
+    FS.UI.updateBestLabel(state);
+    FS.UI.updateHUD(state);
+  }
+
+  function startGame() {
+    loadTrack();
+    state.mode = "playing";
+    FS.Input.clearAll();
+    FS.UI.showOverlay(null);
+    FS.UI.showBanner(state, "SPRINT STARTED!", "#F5B82E", 1.1);
+  }
+
+  function goToMenu() {
+    state.mode = "title";
+    FS.Input.clearAll();
+    loadTrack();
+    FS.UI.showOverlay("title");
+  }
+
+  function togglePause() {
+    if (state.mode === "playing") {
+      state.mode = "paused";
+      FS.UI.showOverlay("pause");
+    } else if (state.mode === "paused") {
+      state.mode = "playing";
+      FS.UI.showOverlay(null);
+    }
+  }
+
+  function step(dt) {
+    state.elapsedTime += dt;
+    if (state.mode === "paused") return;
+
+    if (state.mode === "playing") {
+      state.raceTime += dt;
+    }
+
+    FS.Physics.step(state, dt);
+    FS.Cargo.update(state, dt);
+    FS.Renderer.updateCamera(state, dt);
+    FS.UI.updateBanner(state, dt);
+
+    if (state.mode === "playing") {
+      FS.UI.updateHUD(state);
+    }
+  }
+
+  function loop(timestamp) {
+    if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+    const rawDt = Math.min(FS.CONSTANTS.MAX_FRAME_DT, (timestamp - state.lastTimestamp) / 1000);
+    state.lastTimestamp = timestamp;
+
+    // FPS tracking
+    state._fpsFrames += 1;
+    state._fpsTimer += rawDt;
+    if (state._fpsTimer >= 0.5) {
+      state.fps = Math.round(state._fpsFrames / state._fpsTimer);
+      state._fpsFrames = 0;
+      state._fpsTimer = 0;
+    }
+
+    // Fixed-timestep update loop
+    state.accumulator += rawDt;
+    while (state.accumulator >= FS.CONSTANTS.FIXED_DT) {
+      step(FS.CONSTANTS.FIXED_DT);
+      state.accumulator -= FS.CONSTANTS.FIXED_DT;
+    }
+
+    FS.Renderer.render(state);
+    requestAnimationFrame(loop);
+  }
+
+  function bootstrap() {
+    const canvas = document.getElementById("gameCanvas");
+    FS.Renderer.init(canvas);
+    FS.Renderer.resize(state);
+    window.addEventListener("resize", () => FS.Renderer.resize(state));
+
+    FS.Input.init({
+      onTogglePause: togglePause,
+      onRestart: () => {
+        if (state.mode === "playing" || state.mode === "paused") startGame();
+      }
+    });
+
+    FS.UI.init({
+      onStart: startGame,
+      onTogglePause: togglePause,
+      onRestart: startGame,
+      onMenu: goToMenu,
+      onSelectTrack: (idx) => {
+        state.trackIdx = idx;
+        loadTrack();
+      },
+      onSelectDiff: (diffKey) => {
+        state.diffKey = diffKey;
+        FS.UI.updateBestLabel(state);
+      }
+    });
+
+    loadTrack();
+    FS.UI.showOverlay("title");
+    requestAnimationFrame(loop);
+  }
+
+  // Expose state for debugging/inspection in DevTools
+  FS.state = state;
+  bootstrap();
+})();
