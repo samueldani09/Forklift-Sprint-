@@ -1,18 +1,31 @@
-// js/cargo.js — Cargo pickup zones and delivery checkpoints on single-screen map.
+// js/cargo.js — Cargo objects with varied sizes/colors, fork-aligned pickup, carry, and lower.
 window.FS = window.FS || {};
 
 FS.Cargo = (() => {
+  const CARGO_VARIANTS = [
+    { size: 22, color: "#D98E38", strap: "#22B573", label: "S" },
+    { size: 26, color: "#F27D24", strap: "#F5B82E", label: "M" },
+    { size: 30, color: "#3D82F6", strap: "#F4F6F8", label: "L" }
+  ];
+
   function initForTrack(state) {
     const def = state.track.def;
 
-    const pickups = def.cargoZones.map((cz, i) => ({
-      id: i,
-      x: cz.x,
-      y: cz.y,
-      angle: cz.angle || 0,
-      active: true,
-      respawnTimer: 0
-    }));
+    const pickups = def.cargoZones.map((cz, i) => {
+      const variant = CARGO_VARIANTS[i % CARGO_VARIANTS.length];
+      return {
+        id: i,
+        x: cz.x,
+        y: cz.y,
+        angle: cz.angle || 0,
+        size: variant.size,
+        color: variant.color,
+        strap: variant.strap,
+        label: variant.label,
+        active: true,
+        respawnTimer: 0
+      };
+    });
 
     const checkpoints = def.checkpoints.map((cp, i) => ({
       id: i,
@@ -33,6 +46,40 @@ FS.Cargo = (() => {
     };
   }
 
+  function isForkAligned(player, box) {
+    const cos = Math.cos(player.angle);
+    const sin = Math.sin(player.angle);
+    const forkX = player.x + cos * 22;
+    const forkY = player.y + sin * 22;
+
+    const dist = Math.hypot(forkX - box.x, forkY - box.y);
+    if (dist > 34) return false;
+
+    const toBoxX = box.x - player.x;
+    const toBoxY = box.y - player.y;
+    const toBoxLen = Math.hypot(toBoxX, toBoxY) || 1;
+    const dot = (cos * toBoxX + sin * toBoxY) / toBoxLen;
+    return dot >= 0.45;
+  }
+
+  function lowerCargo(state, player) {
+    if (!player.carriedCargo) return;
+    const cos = Math.cos(player.angle);
+    const sin = Math.sin(player.angle);
+    const box = player.carriedCargo;
+
+    box.x = player.x + cos * 36;
+    box.y = player.y + sin * 36;
+    box.angle = player.angle;
+    box.active = true;
+    box.respawnTimer = 0;
+
+    player.carriedCargo = null;
+    player.carrying = false;
+    player.forksRaised = false;
+    FS.UI.showBanner(state, "CARGO LOWERED", "#F27D24", 0.9);
+  }
+
   function update(state, dt) {
     const { player, cargo } = state;
 
@@ -48,26 +95,33 @@ FS.Cargo = (() => {
 
     if (!player || state.mode !== "playing") return;
 
-    const cos = Math.cos(player.angle);
-    const sin = Math.sin(player.angle);
-    const forkX = player.x + cos * 22;
-    const forkY = player.y + sin * 22;
+    const wantInteract = FS.Input.consumeInteract();
 
-    if (!player.carrying) {
+    // Lower carried cargo manually with E
+    if (player.carriedCargo && wantInteract) {
+      lowerCargo(state, player);
+      return;
+    }
+
+    // Pick up aligned cargo with lowered forks (auto on approach or E)
+    if (!player.carriedCargo) {
       for (const p of cargo.pickups) {
         if (!p.active) continue;
-        if (Math.hypot(forkX - p.x, forkY - p.y) < 32 || Math.hypot(player.x - p.x, player.y - p.y) < 28) {
+        if (isForkAligned(player, p)) {
           p.active = false;
-          p.respawnTimer = 7.5;
+          p.respawnTimer = 8.0;
+          player.carriedCargo = p;
           player.carrying = true;
+          player.forksRaised = true;
           FS.Scoring.addPickup(state);
-          FS.UI.showBanner(state, "CARGO LOADED — HIT DROP BAY", "#F5B82E", 1.2);
+          FS.UI.showBanner(state, `LOADED [${p.label}] — HIT DROP BAY`, "#F5B82E", 1.2);
           break;
         }
       }
       return;
     }
 
+    // Deliver carried cargo at any Drop Bay checkpoint
     for (const cp of cargo.checkpoints) {
       if (
         Math.abs(player.x - cp.x) < cp.w * 0.5 &&
@@ -76,7 +130,9 @@ FS.Cargo = (() => {
         const speedKmh = Math.round(player.speed * 0.145);
         const fastDelivery = speedKmh >= FS.CONSTANTS.MIN_SPEED_BONUS_KMH;
 
+        player.carriedCargo = null;
         player.carrying = false;
+        player.forksRaised = false;
         player.boost = 1.0;
         player.boostTimer = fastDelivery ? 1.7 : 1.05;
         cargo.deliveries += 1;

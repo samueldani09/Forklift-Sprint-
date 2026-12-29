@@ -183,16 +183,16 @@ FS.Renderer = (() => {
     state.camera.y = state.track.height / 2;
   }
 
-  function drawCargoBox(g, x, y, angle, size, strokeColor) {
+  function drawCargoBox(g, x, y, angle, size, strokeColor, fillColor, strapColor) {
     g.save();
     g.translate(x, y);
     g.rotate(angle);
-    g.fillStyle = PALETTE.crateWood;
+    g.fillStyle = fillColor || PALETTE.crateWood;
     g.strokeStyle = strokeColor || PALETTE.navyDark;
     g.lineWidth = 2.5;
     g.fillRect(-size / 2, -size / 2, size, size);
     g.strokeRect(-size / 2, -size / 2, size, size);
-    g.fillStyle = PALETTE.green;
+    g.fillStyle = strapColor || PALETTE.green;
     g.fillRect(-3, -size / 2 + 2, 6, size - 4);
     g.restore();
   }
@@ -324,9 +324,18 @@ FS.Renderer = (() => {
       g.fillRect(-22.5, 4, 3.5, 5);
     }
 
-    // Carrying state: cargo crate mounted on front forks
-    if (r.carrying) {
-      drawCargoBox(g, 27, 0, 0, 22, PALETTE.green);
+    // Carrying state: cargo crate mounted on front forks, rotating with forklift
+    if (r.carriedCargo) {
+      drawCargoBox(
+        g,
+        27,
+        0,
+        0,
+        r.carriedCargo.size,
+        PALETTE.green,
+        r.carriedCargo.color,
+        r.carriedCargo.strap
+      );
     }
 
     // Front direction chevron
@@ -370,10 +379,11 @@ FS.Renderer = (() => {
       ctx.fillStyle = "rgba(245, 184, 46, 0.25)";
       ctx.strokeStyle = PALETTE.yellow;
       ctx.lineWidth = 2;
-      ctx.fillRect(-18, -18, 36, 36);
-      ctx.strokeRect(-18, -18, 36, 36);
+      const pad = p.size + 10;
+      ctx.fillRect(-pad / 2, -pad / 2, pad, pad);
+      ctx.strokeRect(-pad / 2, -pad / 2, pad, pad);
       ctx.restore();
-      drawCargoBox(ctx, p.x, p.y, p.angle, 24, PALETTE.navyDark);
+      drawCargoBox(ctx, p.x, p.y, p.angle, p.size, PALETTE.navyDark, p.color, p.strap);
     }
 
     if (state.player) {
