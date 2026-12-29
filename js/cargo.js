@@ -49,6 +49,7 @@ FS.Cargo = (() => {
       deliveries: 0,
       attempts: 0,
       streak: 0,
+      resourcesLeft: def.resourceLimit || 20,
       wrongFeedbackCooldown: 0
     };
   }
@@ -128,11 +129,15 @@ FS.Cargo = (() => {
     const wantInteract = FS.Input.consumeInteract();
 
     if (player.carriedCargo && wantInteract) {
+      if (state.cargo.resourcesLeft > 0) {
+        state.cargo.resourcesLeft -= 1;
+      }
       lowerCargo(state, player);
       return;
     }
 
     if (!player.carriedCargo) {
+      if (state.cargo.resourcesLeft <= 0) return;
       for (const p of cargo.pickups) {
         if (!p.active) continue;
         if (isForkAligned(player, p)) {
@@ -142,8 +147,15 @@ FS.Cargo = (() => {
           player.carrying = true;
           player.forksRaised = true;
           cargo.pickupCount += 1;
+          cargo.resourcesLeft = Math.max(0, cargo.resourcesLeft - 1);
           FS.Scoring.addPickup(state);
-          FS.UI.showBanner(state, `LOADED [${p.label}] — DELIVER TO [${p.label}] BAY`, "#F5B82E", 1.3);
+          if (cargo.resourcesLeft === 0 && cargo.deliveries < cargo.checkpoints.length - 1) {
+            FS.UI.showBanner(state, "FINAL HANDLING UNIT!", "#E84855", 1.4);
+          } else if (cargo.resourcesLeft <= 2) {
+            FS.UI.showBanner(state, `LOW RESOURCES: ${cargo.resourcesLeft} LEFT`, "#F27D24", 1.2);
+          } else {
+            FS.UI.showBanner(state, `LOADED [${p.label}] — DELIVER TO [${p.label}] BAY`, "#F5B82E", 1.3);
+          }
           break;
         }
       }

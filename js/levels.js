@@ -11,6 +11,7 @@ FS.Levels = (() => {
       name: "Logistics Loop",
       theme: "warehouse",
       timeLimit: 180,
+      resourceLimit: 25,
       startPos: { x: 160, y: 580, angle: 0 },
       finishArea: { x: 110, y: 520, w: 84, h: 120 },
       // Limited, wide-spaced racks so beginners have generous turning room
@@ -39,6 +40,7 @@ FS.Levels = (() => {
       name: "Rack Alley",
       theme: "aisles",
       timeLimit: 120,
+      resourceLimit: 7,
       startPos: { x: 150, y: 585, angle: 0 },
       finishArea: { x: 110, y: 525, w: 84, h: 120 },
       // Narrower aisles and extra obstacles requiring route & cargo-order planning

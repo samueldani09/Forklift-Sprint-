@@ -184,8 +184,13 @@ FS.UI = (() => {
         .join("");
     }
 
-    const activePallets = state.cargo.pickups.filter((item) => item.active).length;
-    if (els.hudResources) els.hudResources.textContent = String(activePallets);
+    const resLeft = state.cargo.resourcesLeft;
+    if (els.hudResources) {
+      els.hudResources.textContent = String(resLeft);
+      if (els.hudResources.parentElement) {
+        els.hudResources.parentElement.classList.toggle("chip-low", resLeft <= 2);
+      }
+    }
 
     els.hudSpeed.textContent = String(Math.round(p.speed * 0.145));
 
